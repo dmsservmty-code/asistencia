@@ -1,221 +1,226 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Control de Asistencia</title>
-<style>
-  body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background: #f0f2f5; }
-  .card { background: #fff; padding: 18px; border-radius: 12px; max-width: 600px; margin: 0 auto 15px auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-  .top { display: flex; justify-content: space-between; align-items: center; }
-  input, select, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
-  button { background: #0066cc; color: #fff; border: none; font-weight: bold; cursor: pointer; }
-  .btn-sm { width: auto; padding: 8px 14px; margin: 0; background: #555; }
-  .btn-wa { background: #25D366; }
-  .btn-del { background: #c62828; }
-  video { width: 100%; background: #000; border-radius: 8px; margin-top: 10px; max-height: 250px; object-fit: cover; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .btn-emp { background: #1565c0; padding: 18px 8px; font-size: 16px; margin: 0; }
-  .banner { margin-top: 12px; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; background: #e3f2fd; color: #0d47a1; }
-  .ok { background: #e8f5e9; color: #1b5e20; }
-  .warn { background: #fff3e0; color: #e65100; }
-  .err { background: #ffebee; color: #b71c1c; }
-  .reg { display: flex; gap: 10px; border-bottom: 1px solid #eee; padding: 8px 0; font-size: 13px; align-items: center; }
-  .reg img { width: 65px; height: 65px; object-fit: cover; border-radius: 6px; background: #222; }
-  #fotoPreview { width: 90px; height: 68px; object-fit: cover; border-radius: 6px; margin-top: 8px; border: 2px solid #fff; display: none; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Control de Asistencia</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .btn-admin { background: #334155; color: #fff; border: 1px solid #475569; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+    .card { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1.05rem; margin-bottom: 12px; }
+    .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn { padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn:active { transform: scale(0.98); }
+    .btn-in { background: #16a34a; }
+    .btn-out { background: #dc2626; }
+    .btn-wa { background: #25d366; color: #052e16; width: 100%; margin-bottom: 10px; }
+    .btn-del { background: #475569; width: 100%; }
+    .item { display: flex; align-items: center; gap: 12px; background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; }
+    .item img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #334155; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+    .b-in { background: #14532d; color: #86efac; }
+    .b-out { background: #7f1d1d; color: #fca5a5; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 999; padding: 16px; overflow-y: auto; }
+    .modal.open { display: block; }
+    .modal-content { background: #1e293b; max-width: 520px; margin: 20px auto; border-radius: 16px; padding: 18px; }
+    #estadoCam { color: #fbbf24; font-size: 0.9rem; text-align: center; margin-bottom: 8px; }
+  </style>
 </head>
 <body>
 
-<div id="vistaChecar" class="card">
-  <div class="top">
-    <h2 style="margin:0;">Asistencia</h2>
-    <button type="button" class="btn-sm" id="btnAbrirAdmin">Admin</button>
+  <div class="header">
+    <div>
+      <h1>Control de Asistencia</h1>
+      <div id="reloj" style="color:#94a3b8; font-size:0.9rem;"></div>
+    </div>
+    <button type="button" class="btn-admin" onclick="abrirAdmin()">Admin</button>
   </div>
-  <div id="cajaPin" style="display:none; background:#eef; padding:12px; border-radius:8px; margin-top:10px;">
-    <input type="password" id="inputPin" autocomplete="off" placeholder="Escribe tu PIN">
-    <button type="button" id="btnEntrarAdmin">Entrar al Panel</button>
+
+  <div class="card">
+    <div id="estadoCam">Iniciando cámara...</div>
+    <div class="cam-box">
+      <video id="video" autoplay playsinline muted></video>
+    </div>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <input type="text" id="nombre" placeholder="Escribe tu nombre completo">
+
+    <div class="row-btns">
+      <button type="button" class="btn btn-in" onclick="registrar('ENTRADA')">ENTRADA</button>
+      <button type="button" class="btn btn-out" onclick="registrar('SALIDA')">SALIDA</button>
+    </div>
   </div>
-  <select id="tipo">
-    <option value="Entrada">ENTRADA</option>
-    <option value="Salida">SALIDA</option>
-  </select>
-  <video id="video" autoplay playsinline muted></video>
-  <canvas id="canvas" style="display:none;"></canvas>
-  <div id="estado" class="banner">
-    <div id="textoEstado">Toca tu nombre para registrar</div>
-    <img id="fotoPreview">
+
+  <div class="card">
+    <h3 style="margin-top:0;">Últimos registros</h3>
+    <div id="lista"></div>
   </div>
-  <div id="botonesEmpleados" class="grid"></div>
-</div>
 
-<div id="vistaAdmin" class="card" style="display:none;">
-  <h2>Panel Privado</h2>
-  <button type="button" class="btn-sm" id="btnVolver">Volver a Camara</button>
-  <div style="background:#f9f9f9; padding:12px; border-radius:8px; margin-top:12px;">
-    <input type="text" id="nuevoNombre" placeholder="Nombre del empleado">
-    <select id="perfilHorario">
-      <option value="quincenal_martes">Perfil 1: Extra dias 1, 16 y Martes (despues 18:30)</option>
-      <option value="lun_sab">Perfil 2: Lun a Sab (8:30 - 18:30 + Extra diario)</option>
-    </select>
-    <button type="button" id="btnGuardarEmp">Guardar Empleado</button>
-    <div id="listaEmpAdmin" style="margin-top:10px;"></div>
+  <!-- PANEL ADMIN -->
+  <div id="modalAdmin" class="modal">
+    <div class="modal-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="margin:0;">Panel Admin</h2>
+        <button type="button" class="btn-admin" onclick="cerrarAdmin()">Cerrar X</button>
+      </div>
+
+      <button type="button" class="btn btn-wa" onclick="exportarWhatsApp()">Descargar y Enviar por WhatsApp (.enc)</button>
+      <button type="button" class="btn btn-del" onclick="borrarTodo()">Borrar todos los registros</button>
+
+      <h4 style="margin:16px 0 8px;">Historial completo (<span id="totalReg">0</span>)</h4>
+      <div id="listaAdmin"></div>
+    </div>
   </div>
-  <button type="button" class="btn-wa" id="btnExportar">Enviar Reporte Encriptado (WhatsApp)</button>
-  <div id="listaRegistros" style="margin-top:15px;"></div>
-  <button type="button" class="btn-del" id="btnBorrarTodo">Borrar Historial</button>
-</div>
-<script>
-const PIN_ADMIN = "323130";
-const CLAVE_ENCRIPTACION = "Datacheck2026";
 
-function notificarSeguro(titulo, cuerpo) {
-  try {
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.ready.then(reg => {
-        if (reg && reg.showNotification) reg.showNotification(titulo, { body: cuerpo });
-      }).catch(() => {});
-    }
-  } catch (e) {}
-}
+  <script>
+    const PIN_ADMIN = "1234";
+    const CLAVE_ENCRIPTACION = "ClaveAsistencia2026";
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
 
-document.getElementById("btnExportar").onclick = async () => {
-  try {
-    const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
-    if (!datos.length) return alert("Sin registros");
-    const enc = new TextEncoder();
-    const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
-    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
-    const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(datos)));
-    const paq = JSON.stringify({ salt: btoa(String.fromCharCode(...salt)), iv: btoa(String.fromCharCode(...iv)), data: btoa(String.fromCharCode(...new Uint8Array(cif))) });
-    
-    const nombre = "asistencia_" + new Date().toISOString().slice(0,10) + ".enc";
-    const blob = new Blob([paq], { type: "text/plain" });
-    
-    // 1. Siempre guarda copia en Descargas de la tablet
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = nombre;
-    a.click();
+    // Reloj en vivo
+    setInterval(() => {
+      document.getElementById("reloj").textContent = new Date().toLocaleString("es-MX");
+    }, 1000);
 
-    // 2. Intenta abrir el menú de compartir (WhatsApp)
-    const file = new File([paq], nombre, { type: "text/plain" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Reporte Encriptado" });
-    } else {
-      alert("Archivo guardado en Descargas como: " + nombre + ". Adjuntalo en WhatsApp.");
-    }
-  } catch (err) {
-    alert("Archivo guardado en Descargas. Puedes enviarlo manualmente por WhatsApp.");
-  }
-};
-
-function dibujarBotones() {
-  const c = document.getElementById("botonesEmpleados"), l = JSON.parse(localStorage.getItem("emp_db") || "[]");
-  c.innerHTML = l.length ? "" : "<p style='grid-column:1/-1;text-align:center;color:#666;'>Toca Admin arriba a la derecha para agregar empleados.</p>";
-  l.forEach(e => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn-emp"; b.textContent = e.nombre;
-    b.onclick = () => registrar(e.nombre, e.perfil); c.appendChild(b);
-  });
-}
-function dibujarAdmin() {
-  const d = document.getElementById("listaEmpAdmin"), l = JSON.parse(localStorage.getItem("emp_db") || "[]");
-  d.innerHTML = "";
-  l.forEach(e => {
-    const r = document.createElement("div"); r.style.cssText = "display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ddd;";
-    r.innerHTML = "<span>" + e.nombre + "</span>";
-    const del = document.createElement("button"); del.type = "button"; del.textContent = "Quitar";
-    del.style.cssText = "width:auto;padding:4px 8px;margin:0;background:#d32f2f;font-size:12px;";
-    del.onclick = () => { localStorage.setItem("emp_db", JSON.stringify(l.filter(x => x.nombre !== e.nombre))); dibujarAdmin(); dibujarBotones(); };
-    r.appendChild(del); d.appendChild(r);
-  });
-}
-function esQuincena(d) {
-  const ds = d.getDay(); if (ds === 0 || ds === 6) return false;
-  const dm = d.getDate(); if (dm === 1 || dm === 16) return true;
-  if (ds === 1) {
-    const dom = new Date(d); dom.setDate(dm - 1); const sab = new Date(d); sab.setDate(dm - 2);
-    if ([1,16].includes(dom.getDate()) || [1,16].includes(sab.getDate())) return true;
-  }
-  return false;
-}
-function fmtMin(m) { return m <= 0 ? "0 min" : (Math.floor(m/60) > 0 ? Math.floor(m/60)+"h "+(m%60)+"m" : (m%60)+" min"); }
-
-function registrar(nombre, perfil) {
-  const tipo = document.getElementById("tipo").value;
-  const ahora = new Date();
-  const minAct = ahora.getHours() * 60 + ahora.getMinutes();
-  const diaStr = ahora.toLocaleDateString("es-MX");
-  const fechaTexto = ahora.toLocaleString("es-MX");
-  const regs = JSON.parse(localStorage.getItem("reg_db") || "[]");
-
-  let est = "Normal", ext = 0, msg = "", cls = "banner ok";
-  if (tipo === "Entrada") {
-    if (minAct < 510 && perfil === "lun_sab") { ext = 510 - minAct; est = "A tiempo + Extra"; msg = nombre + ": Entrada. Extra: " + fmtMin(ext); }
-    else if (minAct <= 524) { est = "A tiempo"; msg = nombre + ": Entrada A TIEMPO"; }
-    else if (minAct <= 540) { est = "Retardo"; cls = "banner warn"; msg = "RETARDO: " + nombre; notificarSeguro("Alerta de Retardo", nombre + " llego con retardo"); }
-    else { est = "Falta"; cls = "banner err"; msg = "FALTA: " + nombre; notificarSeguro("Alerta de Falta", nombre + " marcado como Falta"); }
-  } else {
-    const ent = regs.find(r => r.nombre === nombre && r.fechaDia === diaStr && r.tipo === "Entrada");
-    const minEnt = ent ? ent.minutoDia : 510, extEnt = ent ? (ent.extraMinutos || 0) : 0;
-    if (perfil === "lun_sab") {
-      ext = extEnt + (minAct > 1110 ? minAct - 1110 : 0);
-      est = (minEnt <= 540 && minAct >= 1110) ? "Turno Completo" : "Salida Anticipada";
-      msg = nombre + ": " + est + " | Extra: " + fmtMin(ext);
-    } else {
-      const q = esQuincena(ahora), m = (ahora.getDay() === 2);
-      if ((q || m) && minAct > 1110) {
-        const ini = Math.max(minEnt, 1110), fin = (q && !m) ? Math.min(minAct, 1260) : minAct;
-        if (fin > ini) ext = fin - ini;
+    // Iniciar cámara
+    async function iniciarCamara() {
+      const estado = document.getElementById("estadoCam");
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        estado.textContent = "Cámara lista";
+        estado.style.color = "#4ade80";
+      } catch (e) {
+        estado.textContent = "No se pudo abrir la cámara. Revisa permisos en Chrome.";
+        estado.style.color = "#f87171";
       }
-      est = (minEnt <= 540 && minAct >= 1110) ? "Turno Completo" : "Salida Registrada";
-      msg = nombre + ": " + est + (ext > 0 ? " | Extra: " + fmtMin(ext) : "");
     }
-  }
 
-  const v = document.getElementById("video"), c = document.getElementById("canvas");
-  c.width = 160; c.height = 120;
-  c.getContext("2d").drawImage(v, 0, 0, 160, 120);
-  const foto = c.toDataURL("image/jpeg", 0.45);
+    function tomarFoto() {
+      if (!video.videoWidth) return "";
+      canvas.width = 320;
+      canvas.height = 240;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.6);
+    }
 
-  const estDiv = document.getElementById("estado");
-  estDiv.className = cls;
-  document.getElementById("textoEstado").textContent = msg + " (" + fechaTexto + ")";
-  const prev = document.getElementById("fotoPreview");
-  prev.src = foto;
-  prev.style.display = "inline-block";
+    function registrar(tipo) {
+      const input = document.getElementById("nombre");
+      const nombre = input.value.trim();
+      if (!nombre) return alert("Por favor escribe tu nombre primero.");
 
-  const idReg = Date.now();
-  regs.push({ id: idReg, nombre, perfil, tipo, estatus: est, extraMinutos: ext, extraTexto: fmtMin(ext), fechaDia: diaStr, minutoDia: minAct, fecha: fechaTexto, lat: "En tablet", lon: "Local", foto });
-  localStorage.setItem("reg_db", JSON.stringify(regs));
+      const ahora = new Date();
+      const foto = tomarFoto();
+      const registro = {
+        id: Date.now(),
+        nombre: nombre,
+        tipo: tipo,
+        fecha: ahora.toLocaleDateString("es-MX"),
+        hora: ahora.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        foto: foto
+      };
 
-  if ("geolocation" in navigator) {
-    navigator.geolocation.getCurrentPosition(p => {
-      const lista = JSON.parse(localStorage.getItem("reg_db") || "[]");
-      const item = lista.find(x => x.id === idReg);
-      if (item) { item.lat = p.coords.latitude.toFixed(6); item.lon = p.coords.longitude.toFixed(6); localStorage.setItem("reg_db", JSON.stringify(lista)); }
-    }, () => {}, { timeout: 4000 });
-  }
-}
+      const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
+      datos.unshift(registro);
+      localStorage.setItem("reg_db", JSON.stringify(datos));
 
-function dibujarRegistros() {
-  const d = document.getElementById("listaRegistros"); d.innerHTML = "";
-  JSON.parse(localStorage.getItem("reg_db") || "[]").slice().reverse().forEach(r => {
-    d.innerHTML += `<div class="reg"><img src="${r.foto}"><div><strong>${r.nombre}</strong> (${r.tipo}) - ${r.estatus}<br>${r.fecha}<br>Extra: ${r.extraTexto} | GPS: ${r.lat}, ${r.lon}</div></div>`;
-  });
-}
+      input.value = "";
+      renderizar();
+      alert(tipo + " registrada para " + nombre);
+    }
 
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(s => {
-    const v = document.getElementById("video");
-    v.srcObject = s;
-    v.play();
-  });
-}
-if ("Notification" in window && Notification.permission !== "granted") Notification.requestPermission();
-dibujarBotones();
-</script>
-</body>
-</html>
+    function renderizar() {
+      const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
+      const html = datos.slice(0, 10).map(r => `
+        <div class="item">
+          <img src="${r.foto || ''}" alt="Foto">
+          <div>
+            <div style="font-weight:700;">${r.nombre}</div>
+            <div style="font-size:0.85rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
+            <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("lista").innerHTML = html || "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
+    }
+
+    function abrirAdmin() {
+      const pin = prompt("Ingresa el PIN de Admin (por defecto 1234):");
+      if (pin !== PIN_ADMIN) {
+        if (pin !== null) alert("PIN incorrecto");
+        return;
+      }
+      const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
+      document.getElementById("totalReg").textContent = datos.length;
+      document.getElementById("listaAdmin").innerHTML = datos.map(r => `
+        <div class="item">
+          <img src="${r.foto || ''}" alt="Foto">
+          <div>
+            <div style="font-weight:700;">${r.nombre}</div>
+            <div style="font-size:0.85rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
+            <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
+          </div>
+        </div>
+      `).join("") || "<p style='color:#94a3b8;'>Sin registros.</p>";
+
+      document.getElementById("modalAdmin").classList.add("open");
+    }
+
+    function cerrarAdmin() {
+      document.getElementById("modalAdmin").classList.remove("open");
+    }
+
+    async function exportarWhatsApp() {
+      try {
+        const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
+        if (!datos.length) return alert("No hay registros para exportar.");
+
+        const enc = new TextEncoder();
+        const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+        const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(datos)));
+
+        const paq = JSON.stringify({
+          salt: btoa(String.fromCharCode(...salt)),
+          iv: btoa(String.fromCharCode(...iv)),
+          data: btoa(String.fromCharCode(...new Uint8Array(cif)))
+        });
+
+        const nombre = "asistencia_" + new Date().toISOString().slice(0, 10) + ".enc";
+        const blob = new Blob([paq], { type: "text/plain" });
+
+        // Descarga directa en la tablet
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = nombre;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        // Abre compartir si el navegador lo permite
+        const file = new File([paq], nombre, { type: "text/plain" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Reporte Asistencia" });
+        } else {
+          alert("Archivo descargado en tu carpeta Descargas como: " + nombre);
+        }
+      } catch (e) {
+        alert("El archivo se guardó en Descargas. Puedes adjuntarlo manualmente en WhatsApp.");
+      }
+    }
+
+    function borrarTodo() {
+      if (confirm("¿Seguro que deseas borrar TODOS los registros de la tablet?")) {
