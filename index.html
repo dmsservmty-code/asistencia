@@ -62,7 +62,6 @@
     <div id="lista"></div>
   </div>
 
-  <!-- PANEL ADMIN -->
   <div id="modalAdmin" class="modal">
     <div class="modal-content">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
@@ -77,19 +76,16 @@
       <div id="listaAdmin"></div>
     </div>
   </div>
-
   <script>
     const PIN_ADMIN = "1234";
     const CLAVE_ENCRIPTACION = "ClaveAsistencia2026";
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
 
-    // Reloj en vivo
     setInterval(() => {
       document.getElementById("reloj").textContent = new Date().toLocaleString("es-MX");
     }, 1000);
 
-    // Iniciar cámara
     async function iniciarCamara() {
       const estado = document.getElementById("estadoCam");
       try {
@@ -202,7 +198,6 @@
         const nombre = "asistencia_" + new Date().toISOString().slice(0, 10) + ".enc";
         const blob = new Blob([paq], { type: "text/plain" });
 
-        // Descarga directa en la tablet
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = nombre;
@@ -210,7 +205,6 @@
         a.click();
         document.body.removeChild(a);
 
-        // Abre compartir si el navegador lo permite
         const file = new File([paq], nombre, { type: "text/plain" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: "Reporte Asistencia" });
@@ -224,3 +218,14 @@
 
     function borrarTodo() {
       if (confirm("¿Seguro que deseas borrar TODOS los registros de la tablet?")) {
+        localStorage.removeItem("reg_db");
+        renderizar();
+        cerrarAdmin();
+      }
+    }
+
+    iniciarCamara();
+    renderizar();
+  </script>
+</body>
+</html>
