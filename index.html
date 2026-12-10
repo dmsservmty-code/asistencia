@@ -80,58 +80,35 @@ function notificarSeguro(titulo, cuerpo) {
   } catch (e) {}
 }
 
-document.getElementById("btnAbrirAdmin").onclick = () => {
-  const c = document.getElementById("cajaPin");
-  document.getElementById("inputPin").value = "";
-  c.style.display = c.style.display === "none" ? "block" : "none";
-};
-document.getElementById("btnEntrarAdmin").onclick = () => {
-  const val = document.getElementById("inputPin").value;
-  document.getElementById("inputPin").value = "";
-  if (val === PIN_ADMIN) {
-    document.getElementById("cajaPin").style.display = "none";
-    document.getElementById("vistaChecar").style.display = "none";
-    document.getElementById("vistaAdmin").style.display = "block";
-    dibujarAdmin(); dibujarRegistros();
-  } else alert("PIN incorrecto");
-};
-document.getElementById("btnVolver").onclick = () => {
-  document.getElementById("inputPin").value = "";
-  document.getElementById("cajaPin").style.display = "none";
-  document.getElementById("vistaAdmin").style.display = "none";
-  document.getElementById("vistaChecar").style.display = "block";
-  const v = document.getElementById("video");
-  if (v) v.play().catch(() => {});
-};
-document.getElementById("btnGuardarEmp").onclick = () => {
-  const n = document.getElementById("nuevoNombre").value.trim();
-  const p = document.getElementById("perfilHorario").value;
-  if (!n) return;
-  let l = JSON.parse(localStorage.getItem("emp_db") || "[]").filter(e => e.nombre !== n);
-  l.push({ nombre: n, perfil: p });
-  localStorage.setItem("emp_db", JSON.stringify(l));
-  document.getElementById("nuevoNombre").value = "";
-  dibujarAdmin(); dibujarBotones();
-};
-document.getElementById("btnBorrarTodo").onclick = () => {
-  localStorage.removeItem("reg_db");
-  dibujarRegistros();
-};
-
 document.getElementById("btnExportar").onclick = async () => {
-  const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
-  if (!datos.length) return alert("Sin registros");
-  const enc = new TextEncoder();
-  const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
-  const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(datos)));
-  const paq = JSON.stringify({ salt: btoa(String.fromCharCode(...salt)), iv: btoa(String.fromCharCode(...iv)), data: btoa(String.fromCharCode(...new Uint8Array(cif))) });
-  const file = new File([paq], "asistencia_" + new Date().toISOString().slice(0,10) + ".enc", { type: "application/octet-stream" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Reporte Encriptado" }); } catch (err) {}
-  } else {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  try {
+    const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
+    if (!datos.length) return alert("Sin registros");
+    const enc = new TextEncoder();
+    const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(datos)));
+    const paq = JSON.stringify({ salt: btoa(String.fromCharCode(...salt)), iv: btoa(String.fromCharCode(...iv)), data: btoa(String.fromCharCode(...new Uint8Array(cif))) });
+    
+    const nombre = "asistencia_" + new Date().toISOString().slice(0,10) + ".enc";
+    const blob = new Blob([paq], { type: "text/plain" });
+    
+    // 1. Siempre guarda copia en Descargas de la tablet
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    a.click();
+
+    // 2. Intenta abrir el menú de compartir (WhatsApp)
+    const file = new File([paq], nombre, { type: "text/plain" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Reporte Encriptado" });
+    } else {
+      alert("Archivo guardado en Descargas como: " + nombre + ". Adjuntalo en WhatsApp.");
+    }
+  } catch (err) {
+    alert("Archivo guardado en Descargas. Puedes enviarlo manualmente por WhatsApp.");
   }
 };
 
