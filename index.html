@@ -13,12 +13,13 @@
     .card { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
     .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
     video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1.05rem; margin-bottom: 12px; }
+    input, select { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1.05rem; margin-bottom: 10px; }
     .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn { padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer; }
     .btn:active { transform: scale(0.98); }
     .btn-in { background: #16a34a; }
     .btn-out { background: #dc2626; }
+    .btn-new { background: #2563eb; width: 100%; margin-bottom: 12px; padding: 12px; font-size: 0.95rem; }
     .btn-wa { background: #25d366; color: #052e16; width: 100%; margin-bottom: 10px; }
     .btn-del { background: #475569; width: 100%; }
     .item { display: flex; align-items: center; gap: 12px; background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; }
@@ -30,6 +31,14 @@
     .modal.open { display: block; }
     .modal-content { background: #1e293b; max-width: 520px; margin: 20px auto; border-radius: 16px; padding: 18px; }
     #estadoCam { color: #fbbf24; font-size: 0.9rem; text-align: center; margin-bottom: 8px; }
+    .perfiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .perfil-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; }
+    .perfil-card.activo { border-color: #38bdf8; background: #172554; }
+    .perfil-card img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; background: #334155; }
+    .perfil-nom { font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .perfil-rol { font-size: 0.75rem; color: #94a3b8; }
+    .perfil-hor { font-size: 0.72rem; color: #38bdf8; margin-top: 2px; }
+    .seleccionado-box { background: #0f172a; border: 1px solid #38bdf8; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 600; color: #7dd3fc; font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -49,7 +58,29 @@
     </div>
     <canvas id="canvas" style="display:none;"></canvas>
 
-    <input type="text" id="nombre" placeholder="Escribe tu nombre completo">
+    <!-- Selector rápido de empleados guardados -->
+    <div id="zonaPerfiles" style="display:none;">
+      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:6px;">1. Toca tu perfil:</div>
+      <div id="gridPerfiles" class="perfiles-grid"></div>
+      <div id="bannerSeleccion" class="seleccionado-box" style="display:none;"></div>
+      <button type="button" class="btn btn-new" onclick="mostrarRegistroNuevo()">+ Registrar empleado nuevo (1ra vez)</button>
+    </div>
+
+    <!-- Formulario de primera vez -->
+    <div id="formNuevo">
+      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:6px;">Registro de primera vez (mira a la cámara):</div>
+      <input type="text" id="nombre" placeholder="Nombre completo">
+      <input type="text" id="perfil" placeholder="Perfil / Puesto (ej. Ventas, Caja, Almacén)">
+      <select id="horario">
+        <option value="">-- Selecciona tu Perfil de Horario --</option>
+        <option value="Matutino (08:00 - 16:00)">Matutino (08:00 - 16:00)</option>
+        <option value="Oficina (09:00 - 18:00)">Oficina (09:00 - 18:00)</option>
+        <option value="Vespertino (14:00 - 22:00)">Vespertino (14:00 - 22:00)</option>
+        <option value="Mixto / Flexible">Mixto / Flexible</option>
+        <option value="Adicional (Martes TE >18:30)">Adicional (Martes TE >18:30)</option>
+      </select>
+      <button type="button" id="btnCancelarNuevo" class="btn btn-del" style="display:none; margin-bottom:10px; padding:10px; font-size:0.9rem;" onclick="cancelarRegistroNuevo()">Volver a perfiles guardados</button>
+    </div>
 
     <div class="row-btns">
       <button type="button" class="btn btn-in" onclick="registrar('ENTRADA')">ENTRADA</button>
@@ -77,10 +108,12 @@
     </div>
   </div>
   <script>
-    const PIN_ADMIN = "323130";
-    const CLAVE_ENCRIPTACION = "Datacheck2026";
+    const PIN_ADMIN = "1234";
+    const CLAVE_ENCRIPTACION = "ClaveAsistencia2026";
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
+    let empleadoActivo = null;
+    let modoNuevo = false;
 
     setInterval(() => {
       document.getElementById("reloj").textContent = new Date().toLocaleString("es-MX");
@@ -111,29 +144,113 @@
       return canvas.toDataURL("image/jpeg", 0.6);
     }
 
-    function registrar(tipo) {
-      const input = document.getElementById("nombre");
-      const nombre = input.value.trim();
-      if (!nombre) return alert("Por favor escribe tu nombre primero.");
+    function cargarPerfiles() {
+      const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
+      const zona = document.getElementById("zonaPerfiles");
+      const form = document.getElementById("formNuevo");
+      const btnCancelar = document.getElementById("btnCancelarNuevo");
 
+      if (empleados.length > 0 && !modoNuevo) {
+        zona.style.display = "block";
+        form.style.display = "none";
+        document.getElementById("gridPerfiles").innerHTML = empleados.map((emp, idx) => `
+          <div class="perfil-card ${empleadoActivo && empleadoActivo.id === emp.id ? 'activo' : ''}" onclick="seleccionarEmpleado(${idx})">
+            <img src="${emp.fotoBase || ''}" alt="Perfil">
+            <div class="perfil-nom">${emp.nombre}</div>
+            <div class="perfil-rol">${emp.perfil}</div>
+            <div class="perfil-hor">${emp.horario || 'Sin horario'}</div>
+          </div>
+        `).join("");
+      } else {
+        zona.style.display = "none";
+        form.style.display = "block";
+        btnCancelar.style.display = empleados.length > 0 ? "block" : "none";
+      }
+    }
+
+    function seleccionarEmpleado(idx) {
+      const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
+      empleadoActivo = empleados[idx];
+      const banner = document.getElementById("bannerSeleccion");
+      banner.style.display = "block";
+      banner.textContent = "Seleccionado: " + empleadoActivo.nombre + " | " + empleadoActivo.perfil + " | " + (empleadoActivo.horario || "General");
+      cargarPerfiles();
+    }
+
+    function mostrarRegistroNuevo() {
+      modoNuevo = true;
+      empleadoActivo = null;
+      document.getElementById("bannerSeleccion").style.display = "none";
+      cargarPerfiles();
+    }
+
+    function cancelarRegistroNuevo() {
+      modoNuevo = false;
+      cargarPerfiles();
+    }
+
+    function registrar(tipo) {
       const ahora = new Date();
-      const foto = tomarFoto();
+      const fotoActual = tomarFoto();
+      let nombreFinal = "";
+      let perfilFinal = "";
+      let horarioFinal = "";
+
+      const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
+
+      if (empleados.length > 0 && !modoNuevo) {
+        if (!empleadoActivo) return alert("Por favor toca tu perfil arriba antes de marcar " + tipo + ".");
+        nombreFinal = empleadoActivo.nombre;
+        perfilFinal = empleadoActivo.perfil;
+        horarioFinal = empleadoActivo.horario || "General";
+      } else {
+        const inputNom = document.getElementById("nombre");
+        const inputPer = document.getElementById("perfil");
+        const inputHor = document.getElementById("horario");
+        nombreFinal = inputNom.value.trim();
+        perfilFinal = inputPer.value.trim() || "General";
+        horarioFinal = inputHor.value;
+
+        if (!nombreFinal) return alert("Por favor escribe tu nombre completo.");
+        if (!horarioFinal) return alert("Por favor selecciona tu Perfil de Horario.");
+
+        const nuevoEmp = {
+          id: Date.now(),
+          nombre: nombreFinal,
+          perfil: perfilFinal,
+          horario: horarioFinal,
+          fotoBase: fotoActual
+        };
+        empleados.push(nuevoEmp);
+        localStorage.setItem("empleados_db", JSON.stringify(empleados));
+
+        inputNom.value = "";
+        inputPer.value = "";
+        inputHor.value = "";
+        modoNuevo = false;
+        empleadoActivo = nuevoEmp;
+      }
+
       const registro = {
         id: Date.now(),
-        nombre: nombre,
+        nombre: nombreFinal,
+        perfil: perfilFinal,
+        horario: horarioFinal,
         tipo: tipo,
         fecha: ahora.toLocaleDateString("es-MX"),
         hora: ahora.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        foto: foto
+        foto: fotoActual
       };
 
       const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
       datos.unshift(registro);
       localStorage.setItem("reg_db", JSON.stringify(datos));
 
-      input.value = "";
+      empleadoActivo = null;
+      document.getElementById("bannerSeleccion").style.display = "none";
+      cargarPerfiles();
       renderizar();
-      alert(tipo + " registrada para " + nombre);
+      alert(tipo + " registrada para " + nombreFinal + "\nHorario: " + horarioFinal);
     }
 
     function renderizar() {
@@ -142,7 +259,8 @@
         <div class="item">
           <img src="${r.foto || ''}" alt="Foto">
           <div>
-            <div style="font-weight:700;">${r.nombre}</div>
+            <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.85rem;">(${r.perfil || 'General'})</span></div>
+            <div style="font-size:0.8rem; color:#cbd5e1;">${r.horario || ''}</div>
             <div style="font-size:0.85rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
             <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
           </div>
@@ -163,7 +281,8 @@
         <div class="item">
           <img src="${r.foto || ''}" alt="Foto">
           <div>
-            <div style="font-weight:700;">${r.nombre}</div>
+            <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.85rem;">(${r.perfil || 'General'})</span></div>
+            <div style="font-size:0.8rem; color:#cbd5e1;">${r.horario || ''}</div>
             <div style="font-size:0.85rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
             <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
           </div>
@@ -217,7 +336,7 @@
     }
 
     function borrarTodo() {
-      if (confirm("¿Seguro que deseas borrar TODOS los registros de la tablet?")) {
+      if (confirm("¿Seguro que deseas borrar TODOS los registros de asistencia? (Los perfiles guardados se conservarán)")) {
         localStorage.removeItem("reg_db");
         renderizar();
         cerrarAdmin();
@@ -225,6 +344,7 @@
     }
 
     iniciarCamara();
+    cargarPerfiles();
     renderizar();
   </script>
 </body>
