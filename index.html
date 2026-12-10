@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Asistencia</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background: #f0f2f5; }
+  .card { background: #fff; padding: 18px; border-radius: 12px; max-width: 600px; margin: 0 auto 15px auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  input, select, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
+  button { background: #0066cc; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+  .btn-sm { width: auto; padding: 8px 14px; margin: 0; background: #555; }
+  .btn-wa { background: #25D366; }
+  .btn-del { background: #c62828; }
+  video { width: 100%; background: #000; border-radius: 8px; margin-top: 10px; max-height: 250px; object-fit: cover; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .btn-emp { background: #1565c0; padding: 18px 8px; font-size: 16px; margin: 0; }
+  .banner { margin-top: 12px; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; background: #e3f2fd; color: #0d47a1; }
+  .ok { background: #e8f5e9; color: #1b5e20; }
+  .warn { background: #fff3e0; color: #e65100; }
+  .err { background: #ffebee; color: #b71c1c; }
+  .reg { display: flex; gap: 10px; border-bottom: 1px solid #eee; padding: 8px 0; font-size: 13px; align-items: center; }
+  .reg img { width: 65px; height: 65px; object-fit: cover; border-radius: 6px; background: #222; }
+  #fotoPreview { width: 90px; height: 68px; object-fit: cover; border-radius: 6px; margin-top: 8px; border: 2px solid #fff; display: none; }
+</style>
+</head>
+<body>
+
+<div id="vistaChecar" class="card">
+  <div class="top">
+    <h2 style="margin:0;">Asistencia</h2>
+    <button type="button" class="btn-sm" id="btnAbrirAdmin">Admin</button>
+  </div>
+  <div id="cajaPin" style="display:none; background:#eef; padding:12px; border-radius:8px; margin-top:10px;">
+    <input type="password" id="inputPin" autocomplete="off" placeholder="Escribe tu PIN">
+    <button type="button" id="btnEntrarAdmin">Entrar al Panel</button>
+  </div>
+  <select id="tipo">
+    <option value="Entrada">ENTRADA</option>
+    <option value="Salida">SALIDA</option>
+  </select>
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <div id="estado" class="banner">
+    <div id="textoEstado">Toca tu nombre para registrar</div>
+    <img id="fotoPreview">
+  </div>
+  <div id="botonesEmpleados" class="grid"></div>
+</div>
+
+<div id="vistaAdmin" class="card" style="display:none;">
+  <h2>Panel Privado</h2>
+  <button type="button" class="btn-sm" id="btnVolver">Volver a Camara</button>
+  <div style="background:#f9f9f9; padding:12px; border-radius:8px; margin-top:12px;">
+    <input type="text" id="nuevoNombre" placeholder="Nombre del empleado">
+    <select id="perfilHorario">
+      <option value="quincenal_martes">Perfil 1: Extra dias 1, 16 y Martes (despues 18:30)</option>
+      <option value="lun_sab">Perfil 2: Lun a Sab (8:30 - 18:30 + Extra diario)</option>
+    </select>
+    <button type="button" id="btnGuardarEmp">Guardar Empleado</button>
+    <div id="listaEmpAdmin" style="margin-top:10px;"></div>
+  </div>
+  <button type="button" class="btn-wa" id="btnExportar">Enviar Reporte Encriptado (WhatsApp)</button>
+  <div id="listaRegistros" style="margin-top:15px;"></div>
+  <button type="button" class="btn-del" id="btnBorrarTodo">Borrar Historial</button>
+</div>
+<script>
+const PIN_ADMIN = "323130";
+const CLAVE_ENCRIPTACION = "Datacheck2026";
+
+function notificarSeguro(titulo, cuerpo) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.ready.then(reg => {
+        if (reg && reg.showNotification) reg.showNotification(titulo, { body: cuerpo });
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+document.getElementById("btnAbrirAdmin").onclick = () => {
+  const c = document.getElementById("cajaPin");
+  document.getElementById("inputPin").value = "";
+  c.style.display = c.style.display === "none" ? "block" : "none";
+};
+document.getElementById("btnEntrarAdmin").onclick = () => {
+  const val = document.getElementById("inputPin").value;
+  document.getElementById("inputPin").value = "";
+  if (val === PIN_ADMIN) {
+    document.getElementById("cajaPin").style.display = "none";
+    document.getElementById("vistaChecar").style.display = "none";
+    document.getElementById("vistaAdmin").style.display = "block";
+    dibujarAdmin(); dibujarRegistros();
+  } else alert("PIN incorrecto");
+};
+document.getElementById("btnVolver").onclick = () => {
+  document.getElementById("inputPin").value = "";
+  document.getElementById("cajaPin").style.display = "none";
+  document.getElementById("vistaAdmin").style.display = "none";
+  document.getElementById("vistaChecar").style.display = "block";
+  const v = document.getElementById("video");
+  if (v) v.play().catch(() => {});
+};
+document.getElementById("btnGuardarEmp").onclick = () => {
+  const n = document.getElementById("nuevoNombre").value.trim();
+  const p = document.getElementById("perfilHorario").value;
+  if (!n) return;
+  let l = JSON.parse(localStorage.getItem("emp_db") || "[]").filter(e => e.nombre !== n);
+  l.push({ nombre: n, perfil: p });
+  localStorage.setItem("emp_db", JSON.stringify(l));
+  document.getElementById("nuevoNombre").value = "";
+  dibujarAdmin(); dibujarBotones();
+};
+document.getElementById("btnBorrarTodo").onclick = () => {
+  localStorage.removeItem("reg_db");
+  dibujarRegistros();
+};
+
+document.getElementById("btnExportar").onclick = async () => {
+  const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
+  if (!datos.length) return alert("Sin registros");
+  const enc = new TextEncoder();
+  const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(datos)));
+  const paq = JSON.stringify({ salt: btoa(String.fromCharCode(...salt)), iv: btoa(String.fromCharCode(...iv)), data: btoa(String.fromCharCode(...new Uint8Array(cif))) });
+  const file = new File([paq], "asistencia_" + new Date().toISOString().slice(0,10) + ".enc", { type: "application/octet-stream" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "Reporte Encriptado" }); } catch (err) {}
+  } else {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  }
+};
+
+function dibujarBotones() {
+  const c = document.getElementById("botonesEmpleados"), l = JSON.parse(localStorage.getItem("emp_db") || "[]");
+  c.innerHTML = l.length ? "" : "<p style='grid-column:1/-1;text-align:center;color:#666;'>Toca Admin arriba a la derecha para agregar empleados.</p>";
+  l.forEach(e => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn-emp"; b.textContent = e.nombre;
+    b.onclick = () => registrar(e.nombre, e.perfil); c.appendChild(b);
+  });
+}
+function dibujarAdmin() {
+  const d = document.getElementById("listaEmpAdmin"), l = JSON.parse(localStorage.getItem("emp_db") || "[]");
+  d.innerHTML = "";
+  l.forEach(e => {
+    const r = document.createElement("div"); r.style.cssText = "display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ddd;";
+    r.innerHTML = "<span>" + e.nombre + "</span>";
+    const del = document.createElement("button"); del.type = "button"; del.textContent = "Quitar";
+    del.style.cssText = "width:auto;padding:4px 8px;margin:0;background:#d32f2f;font-size:12px;";
+    del.onclick = () => { localStorage.setItem("emp_db", JSON.stringify(l.filter(x => x.nombre !== e.nombre))); dibujarAdmin(); dibujarBotones(); };
+    r.appendChild(del); d.appendChild(r);
+  });
+}
+function esQuincena(d) {
+  const ds = d.getDay(); if (ds === 0 || ds === 6) return false;
+  const dm = d.getDate(); if (dm === 1 || dm === 16) return true;
+  if (ds === 1) {
+    const dom = new Date(d); dom.setDate(dm - 1); const sab = new Date(d); sab.setDate(dm - 2);
+    if ([1,16].includes(dom.getDate()) || [1,16].includes(sab.getDate())) return true;
+  }
+  return false;
+}
+function fmtMin(m) { return m <= 0 ? "0 min" : (Math.floor(m/60) > 0 ? Math.floor(m/60)+"h "+(m%60)+"m" : (m%60)+" min"); }
+
+function registrar(nombre, perfil) {
+  const tipo = document.getElementById("tipo").value;
+  const ahora = new Date();
+  const minAct = ahora.getHours() * 60 + ahora.getMinutes();
+  const diaStr = ahora.toLocaleDateString("es-MX");
+  const fechaTexto = ahora.toLocaleString("es-MX");
+  const regs = JSON.parse(localStorage.getItem("reg_db") || "[]");
+
+  let est = "Normal", ext = 0, msg = "", cls = "banner ok";
+  if (tipo === "Entrada") {
+    if (minAct < 510 && perfil === "lun_sab") { ext = 510 - minAct; est = "A tiempo + Extra"; msg = nombre + ": Entrada. Extra: " + fmtMin(ext); }
+    else if (minAct <= 524) { est = "A tiempo"; msg = nombre + ": Entrada A TIEMPO"; }
+    else if (minAct <= 540) { est = "Retardo"; cls = "banner warn"; msg = "RETARDO: " + nombre; notificarSeguro("Alerta de Retardo", nombre + " llego con retardo"); }
+    else { est = "Falta"; cls = "banner err"; msg = "FALTA: " + nombre; notificarSeguro("Alerta de Falta", nombre + " marcado como Falta"); }
+  } else {
+    const ent = regs.find(r => r.nombre === nombre && r.fechaDia === diaStr && r.tipo === "Entrada");
+    const minEnt = ent ? ent.minutoDia : 510, extEnt = ent ? (ent.extraMinutos || 0) : 0;
+    if (perfil === "lun_sab") {
+      ext = extEnt + (minAct > 1110 ? minAct - 1110 : 0);
+      est = (minEnt <= 540 && minAct >= 1110) ? "Turno Completo" : "Salida Anticipada";
+      msg = nombre + ": " + est + " | Extra: " + fmtMin(ext);
+    } else {
+      const q = esQuincena(ahora), m = (ahora.getDay() === 2);
+      if ((q || m) && minAct > 1110) {
+        const ini = Math.max(minEnt, 1110), fin = (q && !m) ? Math.min(minAct, 1260) : minAct;
+        if (fin > ini) ext = fin - ini;
+      }
+      est = (minEnt <= 540 && minAct >= 1110) ? "Turno Completo" : "Salida Registrada";
+      msg = nombre + ": " + est + (ext > 0 ? " | Extra: " + fmtMin(ext) : "");
+    }
+  }
+
+  const v = document.getElementById("video"), c = document.getElementById("canvas");
+  c.width = 160; c.height = 120;
+  c.getContext("2d").drawImage(v, 0, 0, 160, 120);
+  const foto = c.toDataURL("image/jpeg", 0.45);
+
+  const estDiv = document.getElementById("estado");
+  estDiv.className = cls;
+  document.getElementById("textoEstado").textContent = msg + " (" + fechaTexto + ")";
+  const prev = document.getElementById("fotoPreview");
+  prev.src = foto;
+  prev.style.display = "inline-block";
+
+  const idReg = Date.now();
+  regs.push({ id: idReg, nombre, perfil, tipo, estatus: est, extraMinutos: ext, extraTexto: fmtMin(ext), fechaDia: diaStr, minutoDia: minAct, fecha: fechaTexto, lat: "En tablet", lon: "Local", foto });
+  localStorage.setItem("reg_db", JSON.stringify(regs));
+
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(p => {
+      const lista = JSON.parse(localStorage.getItem("reg_db") || "[]");
+      const item = lista.find(x => x.id === idReg);
+      if (item) { item.lat = p.coords.latitude.toFixed(6); item.lon = p.coords.longitude.toFixed(6); localStorage.setItem("reg_db", JSON.stringify(lista)); }
+    }, () => {}, { timeout: 4000 });
+  }
+}
+
+function dibujarRegistros() {
+  const d = document.getElementById("listaRegistros"); d.innerHTML = "";
+  JSON.parse(localStorage.getItem("reg_db") || "[]").slice().reverse().forEach(r => {
+    d.innerHTML += `<div class="reg"><img src="${r.foto}"><div><strong>${r.nombre}</strong> (${r.tipo}) - ${r.estatus}<br>${r.fecha}<br>Extra: ${r.extraTexto} | GPS: ${r.lat}, ${r.lon}</div></div>`;
+  });
+}
+
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(s => {
+    const v = document.getElementById("video");
+    v.srcObject = s;
+    v.play();
+  });
+}
+if ("Notification" in window && Notification.permission !== "granted") Notification.requestPermission();
+dibujarBotones();
+</script>
+</body>
+</html>
