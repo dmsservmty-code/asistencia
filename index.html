@@ -138,6 +138,7 @@
     const PIN_SUPERVISOR      = "5678";
     const CLAVE_ENCRIPTACION  = "ClaveAsistencia2026";
     const MODELOS_IA_URL      = ".";
+
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
     let empleadoActivo = null;
@@ -171,7 +172,7 @@
         });
         video.srcObject = stream;
         await video.play();
-        estado.textContent = "⏳ Cámara encendida. Descargando modelos IA (5-10 seg)...";
+        estado.textContent = "⏳ Cámara encendida. Cargando modelos IA...";
       } catch (e) {
         estado.textContent = "⛔ No se pudo abrir la cámara. Revisa permisos en Chrome.";
         estado.style.color = "#f87171";
@@ -185,7 +186,7 @@
           intentos++;
         }
         if (typeof faceapi === "undefined") {
-          throw new Error("No se descargó la librería facial. Revisa tu conexión a internet.");
+          throw new Error("No se encontró face-api.js en el repositorio.");
         }
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODELOS_IA_URL),
@@ -201,6 +202,34 @@
       }
     }
 
+    function sonar(tipoSonido) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const ahora = ctx.currentTime;
+
+        if (tipoSonido === "exito") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ahora);
+          osc.frequency.setValueAtTime(1174, ahora + 0.12);
+          gain.gain.setValueAtTime(0.25, ahora);
+          gain.gain.exponentialRampToValueAtTime(0.01, ahora + 0.28);
+          osc.start(ahora);
+          osc.stop(ahora + 0.28);
+        } else {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(180, ahora);
+          gain.gain.setValueAtTime(0.25, ahora);
+          gain.gain.exponentialRampToValueAtTime(0.01, ahora + 0.35);
+          osc.start(ahora);
+          osc.stop(ahora + 0.35);
+        }
+      } catch (e) {}
+    }
+
     function tomarFoto() {
       if (!video.videoWidth) return "";
       canvas.width = 320;
@@ -210,6 +239,7 @@
       ctx.scale(-1, 1);
       ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
       ctx.restore();
+      sonar("exito");
       return canvas.toDataURL("image/jpeg", 0.65);
     }
 
@@ -337,12 +367,14 @@
       estado.style.color = "#4ade80";
 
       if (!huellaActual) {
+        sonar("error");
         mostrarAlertaVisual("roja", "<strong>📷 No se detecta ningún rostro</strong><br>Coloca tu cara centrada frente a la cámara con buena luz e intenta de nuevo.");
         return;
       }
 
       const distancia = faceapi.euclideanDistance(new Float32Array(empleadoActivo.descriptor), new Float32Array(huellaActual));
       if (distancia > 0.52) {
+        sonar("error");
         mostrarAlertaVisual("roja", "<strong>🚫 ROSTRO NO COINCIDE</strong><br>La persona frente a la cámara no coincide con el perfil de <b>" + empleadoActivo.nombre + "</b>. Registro bloqueado.");
         return;
       }
@@ -384,7 +416,10 @@
 
     function resolverSupervisor(decision) {
       const pin = document.getElementById("pinSupInput").value;
-      if (pin !== PIN_SUPERVISOR && pin !== PIN_ADMIN_PRINCIPAL) return alert("PIN de Supervisor incorrecto. Registro bloqueado.");
+      if (pin !== PIN_SUPERVISOR && pin !== PIN_ADMIN_PRINCIPAL) {
+        sonar("error");
+        return alert("PIN de Supervisor incorrecto. Registro bloqueado.");
+      }
       if (!pendienteRegistro) return;
       const { emp, tipo, ahora, fotoActual } = pendienteRegistro;
       let estatusFinal = "";
@@ -485,6 +520,7 @@
       btn.textContent = "📸 Escanear Rostro y Guardar Empleado";
 
       if (!descriptor) {
+        sonar("error");
         return alert("No se detectó un rostro claro frente a la cámara. Pide al empleado que mire directo a la cámara e intenta de nuevo.");
       }
 
