@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Control de Asistencia</title>
+  <title>Control de Asistencia Biométrico</title>
+  <script defer src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background-color: #0f172a; color: #f8fafc; padding: 16px; min-height: 100vh; transition: background 0.5s ease; }
@@ -25,10 +26,11 @@
     .btn-admin { background: #334155; color: #fff; border: 1px solid #475569; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
     .card { background: rgba(30, 41, 59, 0.94); border: 1px solid rgba(148, 163, 184, 0.15); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
     .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; border: 2px solid #334155; }
-    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
     input, select { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; margin-bottom: 10px; }
     .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn { padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-in { background: #16a34a; }
     .btn-out { background: #dc2626; }
     .btn-add { background: #2563eb; width: 100%; padding: 13px; font-size: 0.98rem; margin-bottom: 14px; }
@@ -50,7 +52,7 @@
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 999; padding: 16px; overflow-y: auto; }
     .modal.open { display: block; }
     .modal-content { background: #1e293b; max-width: 540px; margin: 16px auto; border-radius: 16px; padding: 18px; border: 1px solid #334155; }
-    #estadoCam { color: #fbbf24; font-size: 0.9rem; text-align: center; margin-bottom: 8px; }
+    #estadoCam { color: #fbbf24; font-size: 0.9rem; text-align: center; margin-bottom: 8px; font-weight: 600; }
     .perfiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .perfil-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; }
     .perfil-card.activo { border-color: #38bdf8; background: #172554; }
@@ -73,7 +75,7 @@
   </div>
 
   <div class="card">
-    <div id="estadoCam">Iniciando cámara...</div>
+    <div id="estadoCam">Iniciando cámara y motor facial...</div>
     <div class="cam-box">
       <video id="video" autoplay playsinline muted></video>
     </div>
@@ -85,8 +87,8 @@
       <div id="bannerSeleccion" class="seleccionado-box" style="display:none;"></div>
     </div>
     <div class="row-btns">
-      <button type="button" class="btn btn-in" onclick="intentarRegistro('ENTRADA')">ENTRADA</button>
-      <button type="button" class="btn btn-out" onclick="intentarRegistro('SALIDA')">SALIDA</button>
+      <button type="button" id="btnIn" class="btn btn-in" onclick="intentarRegistro('ENTRADA')">ENTRADA</button>
+      <button type="button" id="btnOut" class="btn btn-out" onclick="intentarRegistro('SALIDA')">SALIDA</button>
     </div>
   </div>
 
@@ -96,17 +98,10 @@
   </div>
   <div id="modalSupervisor" class="modal">
     <div class="modal-content" style="border: 2px solid #ef4444;">
-      <h3 style="margin-top:0; color:#fca5a5;">⚠️ Registro fuera de horario (09:01+)</h3>
-      <p style="font-size:0.92rem; color:#e2e8f0; line-height:1.45;">
-        El horario de entrada con tolerancia ha concluido (09:00).<br>
-        <strong>Para registrar requiere autorización de entrada por supervisor.</strong>
-      </p>
+      <h3 id="tituloModalSup" style="margin-top:0; color:#fca5a5;">⚠️ Autorización de Supervisor</h3>
+      <p id="textoModalSup" style="font-size:0.92rem; color:#e2e8f0; line-height:1.45;"></p>
       <input type="password" id="pinSupInput" placeholder="Ingresa PIN de Supervisor">
-      <div style="display:grid; gap:10px; margin-top:8px;">
-        <button type="button" class="btn btn-in" onclick="resolverSupervisor('AUTORIZADA')">✅ ENTRADA AUTORIZADA (Labora)</button>
-        <button type="button" class="btn btn-out" onclick="resolverSupervisor('NO_AUTORIZADA')">⛔ ACCESO NO AUTORIZADO (Retorno)</button>
-        <button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>
-      </div>
+      <div id="botonesModalSup" style="display:grid; gap:10px; margin-top:8px;"></div>
     </div>
   </div>
 
@@ -119,14 +114,14 @@
       <div id="etiquetaRolAdmin" class="rol-tag"></div>
       <div id="bloqueAdminPrincipal">
         <div class="sec-admin">
-          <h4 style="margin:0 0 8px; color:#38bdf8;">+ Dar de alta empleado (usa cámara activa)</h4>
+          <h4 style="margin:0 0 8px; color:#38bdf8;">+ Dar de alta empleado (mira a la cámara)</h4>
           <input type="text" id="adminNombre" placeholder="Nombre completo del empleado">
           <input type="text" id="adminPuesto" placeholder="Puesto / Área (ej. Ventas, Almacén)">
           <select id="adminHorario">
             <option value="PERFIL_1">Perfil 1: 08:30-18:30 (TE 18:30-21:00 Martes y 1/16)</option>
             <option value="PERFIL_2">Perfil 2: 08:30-18:30 (TE abierto antes 8:30 y después 18:30)</option>
           </select>
-          <button type="button" class="btn btn-add" onclick="agregarEmpleadoAdmin()">📸 Capturar Foto y Guardar Empleado</button>
+          <button type="button" id="btnGuardarEmp" class="btn btn-add" onclick="agregarEmpleadoAdmin()">📸 Escanear Rostro y Guardar Empleado</button>
           <h4 style="margin:8px 0; color:#cbd5e1;">Empleados activos (<span id="totalEmp">0</span>)</h4>
           <div id="listaEmpleadosAdmin"></div>
         </div>
@@ -142,12 +137,14 @@
     const PIN_ADMIN_REPORTES  = "4321";
     const PIN_SUPERVISOR      = "5678";
     const CLAVE_ENCRIPTACION  = "ClaveAsistencia2026";
+    const MODELOS_IA_URL      = "https://jsdelivr.net";
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
     let empleadoActivo = null;
     let pendienteRegistro = null;
     let rolAdminActual = null;
+    let modelosListos = false;
 
     function aplicarTemaTemporada() {
       const mes = new Date().getMonth();
@@ -166,7 +163,7 @@
       });
     }, 1000);
 
-    async function iniciarCamara() {
+    async function iniciarSistema() {
       const estado = document.getElementById("estadoCam");
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -174,10 +171,17 @@
           audio: false
         });
         video.srcObject = stream;
-        estado.textContent = "Cámara lista";
+        estado.textContent = "Cargando modelos de reconocimiento facial...";
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODELOS_IA_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODELOS_IA_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODELOS_IA_URL)
+        ]);
+        modelosListos = true;
+        estado.textContent = "✅ Cámara y Reconocimiento Facial listos";
         estado.style.color = "#4ade80";
       } catch (e) {
-        estado.textContent = "No se pudo abrir la cámara. Revisa permisos en Chrome.";
+        estado.textContent = "Error al iniciar cámara o red IA: " + e.message;
         estado.style.color = "#f87171";
       }
     }
@@ -186,8 +190,21 @@
       if (!video.videoWidth) return "";
       canvas.width = 320;
       canvas.height = 240;
-      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/jpeg", 0.6);
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+      ctx.restore();
+      return canvas.toDataURL("image/jpeg", 0.65);
+    }
+
+    async function obtenerHuellaFacial() {
+      if (!modelosListos) { alert("Espera unos segundos a que termine de cargar el reconocimiento facial."); return null; }
+      const deteccion = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+      return deteccion ? Array.from(deteccion.descriptor) : null;
     }
 
     function esDiaInhabil(fecha) {
@@ -217,32 +234,38 @@
       const h = Math.floor(mins / 60), m = mins % 60;
       return h > 0 ? `+${h}h ${m}m TE` : `+${m} min TE`;
     }
-
     function calcularReglas(ahora, tipo, perfilCodigo) {
       const mins = ahora.getHours() * 60 + ahora.getMinutes();
       const entradaBase = 8 * 60 + 30, toleranciaMax = 8 * 60 + 45, retardoMax = 9 * 60;
       const salidaBase = 18 * 60 + 30, topeP1 = 21 * 60;
-      let estatus = "A TIEMPO", tiempoExtra = "", requiereSup = false;
+      let estatus = "A TIEMPO", tiempoExtra = "", requiereSup = false, motivoSup = "";
 
       if (tipo === "ENTRADA") {
         if (mins < entradaBase && perfilCodigo === "PERFIL_2") { estatus = "A TIEMPO"; tiempoExtra = formatearMinutos(entradaBase - mins); }
         else if (mins <= entradaBase) { estatus = "A TIEMPO"; }
         else if (mins <= toleranciaMax) { estatus = "TOLERANCIA"; }
         else if (mins <= retardoMax) { estatus = "RETARDO"; }
-        else { estatus = "FUERA DE HORARIO (09:01+)"; requiereSup = true; }
+        else { estatus = "FUERA DE HORARIO (09:01+)"; requiereSup = true; motivoSup = "ENTRADA_TARDE"; }
       } else if (tipo === "SALIDA") {
-        estatus = "SALIDA NORMAL";
-        if (mins > salidaBase) {
-          if (perfilCodigo === "PERFIL_1" && (ahora.getDay() === 2 || esDiaQuincenaHabil(ahora))) {
-            const minsEfectivos = Math.min(mins, topeP1) - salidaBase;
-            if (minsEfectivos > 0) tiempoExtra = formatearMinutos(minsEfectivos);
-          } else if (perfilCodigo === "PERFIL_2") {
-            tiempoExtra = formatearMinutos(mins - salidaBase);
+        if (mins < salidaBase) {
+          estatus = "SALIDA ANTICIPADA (<18:30)";
+          requiereSup = true;
+          motivoSup = "SALIDA_ANTICIPADA";
+        } else {
+          estatus = "SALIDA NORMAL";
+          if (mins > salidaBase) {
+            if (perfilCodigo === "PERFIL_1" && (ahora.getDay() === 2 || esDiaQuincenaHabil(ahora))) {
+              const minsEfectivos = Math.min(mins, topeP1) - salidaBase;
+              if (minsEfectivos > 0) tiempoExtra = formatearMinutos(minsEfectivos);
+            } else if (perfilCodigo === "PERFIL_2") {
+              tiempoExtra = formatearMinutos(mins - salidaBase);
+            }
           }
         }
       }
-      return { estatus, tiempoExtra, requiereSup };
+      return { estatus, tiempoExtra, requiereSup, motivoSup };
     }
+
     function mostrarAlertaVisual(tipoAlerta, htmlMensaje) {
       const box = document.getElementById("alertaVisual");
       box.className = "alerta-box " + (tipoAlerta === "ambar" ? "alerta-ambar" : "alerta-roja");
@@ -281,18 +304,64 @@
       cargarPerfiles();
     }
 
-    function intentarRegistro(tipo) {
+    async function intentarRegistro(tipo) {
       if (!empleadoActivo) return alert("Por favor toca tu foto arriba para seleccionarte antes de marcar " + tipo + ".");
+      if (!empleadoActivo.descriptor || empleadoActivo.descriptor.length !== 128) {
+        return alert("Este perfil no tiene huella biométrica. Pide al Admin Principal que lo dé de alta nuevamente con su rostro.");
+      }
+
+      const btnIn = document.getElementById("btnIn"), btnOut = document.getElementById("btnOut");
+      btnIn.disabled = true; btnOut.disabled = true;
+      const estado = document.getElementById("estadoCam");
+      estado.textContent = "🔍 Verificando rostro de " + empleadoActivo.nombre + "...";
+      estado.style.color = "#38bdf8";
+
+      const huellaActual = await obtenerHuellaFacial();
+      btnIn.disabled = false; btnOut.disabled = false;
+      estado.textContent = "✅ Cámara y Reconocimiento Facial listos";
+      estado.style.color = "#4ade80";
+
+      if (!huellaActual) {
+        mostrarAlertaVisual("roja", "<strong>📷 No se detecta ningún rostro</strong><br>Coloca tu cara centrada frente a la cámara con buena luz e intenta de nuevo.");
+        return;
+      }
+
+      // Comparación biométrica (distancia euclidiana < 0.52 = misma persona)
+      const distancia = faceapi.euclideanDistance(new Float32Array(empleadoActivo.descriptor), new Float32Array(huellaActual));
+      if (distancia > 0.52) {
+        mostrarAlertaVisual("roja", "<strong>🚫 ROSTRO NO COINCIDE</strong><br>La persona frente a la cámara no coincide con el perfil de <b>" + empleadoActivo.nombre + "</b>. Registro bloqueado.");
+        return;
+      }
+
       const ahora = new Date(), fotoActual = tomarFoto();
       const evalReg = calcularReglas(ahora, tipo, empleadoActivo.horario);
 
       if (evalReg.requiereSup) {
-        mostrarAlertaVisual("roja", "<strong>⛔ Llegada después de las 09:00 (Fuera de horario)</strong><br>Para registrar requiere autorización de entrada por supervisor.");
-        pendienteRegistro = { emp: empleadoActivo, tipo, ahora, fotoActual };
+        pendienteRegistro = { emp: empleadoActivo, tipo, ahora, fotoActual, motivoSup: evalReg.motivoSup };
         document.getElementById("pinSupInput").value = "";
+
+        if (evalReg.motivoSup === "ENTRADA_TARDE") {
+          mostrarAlertaVisual("roja", "<strong>⛔ Llegada después de las 09:00 (Fuera de horario)</strong><br>Para registrar requiere autorización de entrada por supervisor.");
+          document.getElementById("tituloModalSup").textContent = "⚠️ Registro fuera de horario (09:01+)";
+          document.getElementById("textoModalSup").innerHTML = "El horario de entrada ha concluido (09:00).<br><strong>Para registrar requiere autorización de entrada por supervisor.</strong>";
+          document.getElementById("botonesModalSup").innerHTML = `
+            <button type="button" class="btn btn-in" onclick="resolverSupervisor('AUTORIZADA')">✅ ENTRADA AUTORIZADA (Labora)</button>
+            <button type="button" class="btn btn-out" onclick="resolverSupervisor('NO_AUTORIZADA')">⛔ ACCESO NO AUTORIZADO (Retorno)</button>
+            <button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>
+          `;
+        } else if (evalReg.motivoSup === "SALIDA_ANTICIPADA") {
+          mostrarAlertaVisual("ambar", "<strong>⚠️ Salida anticipada (antes de las 18:30)</strong><br>Se requiere autorización de supervisor para registrar la salida.");
+          document.getElementById("tituloModalSup").textContent = "⚠️ Salida Anticipada (< 18:30)";
+          document.getElementById("textoModalSup").innerHTML = "Aún no concluye la jornada laboral (18:30).<br><strong>Para registrar la salida anticipada requiere autorización de supervisor.</strong>";
+          document.getElementById("botonesModalSup").innerHTML = `
+            <button type="button" class="btn btn-in" onclick="resolverSupervisor('SALIDA_OK')">✅ AUTORIZAR SALIDA ANTICIPADA</button>
+            <button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar (No autorizada)</button>
+          `;
+        }
         document.getElementById("modalSupervisor").classList.add("open");
         return;
       }
+
       if (evalReg.estatus === "RETARDO") {
         mostrarAlertaVisual("ambar", "<strong>⚠️ RETARDO REGISTRADO (08:46 - 09:00)</strong><br>Empleado: " + empleadoActivo.nombre + " — Hora: " + ahora.toLocaleTimeString("es-MX"));
       }
@@ -304,10 +373,13 @@
       if (pin !== PIN_SUPERVISOR && pin !== PIN_ADMIN_PRINCIPAL) return alert("PIN de Supervisor incorrecto. Registro bloqueado.");
       if (!pendienteRegistro) return;
       const { emp, tipo, ahora, fotoActual } = pendienteRegistro;
-      const estatusFinal = decision === "AUTORIZADA" ? "ENTRADA AUTORIZADA (09:01+)" : "NO AUTORIZADO - RETORNO";
-      if (decision === "NO_AUTORIZADA") {
+      let estatusFinal = "";
+      if (decision === "AUTORIZADA") estatusFinal = "ENTRADA AUTORIZADA (09:01+)";
+      else if (decision === "NO_AUTORIZADA") {
+        estatusFinal = "NO AUTORIZADO - RETORNO";
         mostrarAlertaVisual("roja", "<strong>⛔ ACCESO NO AUTORIZADO (Retorno por impuntualidad)</strong><br>Constancia registrada para " + emp.nombre + ".");
-      }
+      } else if (decision === "SALIDA_OK") estatusFinal = "SALIDA ANTICIPADA AUTORIZADA";
+
       guardarRegistroFinal(emp, tipo, ahora, fotoActual, estatusFinal, "");
       cerrarSupervisor();
     }
@@ -327,13 +399,13 @@
       document.getElementById("bannerSeleccion").style.display = "none";
       cargarPerfiles();
       renderizar();
-      alert(tipo + " registrada: " + emp.nombre + "\nEstado: " + estatus + (tiempoExtra ? "\nTiempo Extra: " + tiempoExtra : ""));
+      alert("✅ " + tipo + " verificada por rostro: " + emp.nombre + "\nEstado: " + estatus + (tiempoExtra ? "\nTiempo Extra: " + tiempoExtra : ""));
     }
     function badgeEstatus(est) {
       if (!est) return "";
       if (est.includes("TOLERANCIA")) return `<span class="badge b-tol">${est}</span>`;
       if (est.includes("RETARDO")) return `<span class="badge b-ret">${est}</span>`;
-      if (est.includes("AUTORIZADA") || est.includes("RETORNO")) return `<span class="badge b-falta">${est}</span>`;
+      if (est.includes("AUTORIZADA") || est.includes("RETORNO") || est.includes("ANTICIPADA")) return `<span class="badge b-falta">${est}</span>`;
       return `<span class="badge b-in">${est}</span>`;
     }
 
@@ -384,20 +456,32 @@
       `).join("") || "<p style='color:#94a3b8;'>Sin registros.</p>";
     }
 
-    function agregarEmpleadoAdmin() {
+    async function agregarEmpleadoAdmin() {
       if (rolAdminActual !== "PRINCIPAL") return;
       const nombre = document.getElementById("adminNombre").value.trim();
       const puesto = document.getElementById("adminPuesto").value.trim() || "General";
       const horario = document.getElementById("adminHorario").value;
       if (!nombre) return alert("Escribe el nombre del empleado.");
+
+      const btn = document.getElementById("btnGuardarEmp");
+      btn.disabled = true;
+      btn.textContent = "⏳ Escaneando rostro...";
+      const descriptor = await obtenerHuellaFacial();
+      btn.disabled = false;
+      btn.textContent = "📸 Escanear Rostro y Guardar Empleado";
+
+      if (!descriptor) {
+        return alert("No se detectó un rostro claro frente a la cámara. Pide al empleado que mire directo a la cámara e intenta de nuevo.");
+      }
+
       const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
-      empleados.push({ id: Date.now(), nombre, puesto, horario, fotoBase: tomarFoto() });
+      empleados.push({ id: Date.now(), nombre, puesto, horario, fotoBase: tomarFoto(), descriptor });
       localStorage.setItem("empleados_db", JSON.stringify(empleados));
       document.getElementById("adminNombre").value = "";
       document.getElementById("adminPuesto").value = "";
       cargarPerfiles();
       renderizarAdmin();
-      alert("Empleado agregado correctamente: " + nombre);
+      alert("✅ Rostro registrado y empleado guardado: " + nombre);
     }
 
     function eliminarEmpleado(idx) {
@@ -446,10 +530,12 @@
       }
     }
 
-    aplicarTemaTemporada();
-    iniciarCamara();
-    cargarPerfiles();
-    renderizar();
+    window.addEventListener("DOMContentLoaded", () => {
+      aplicarTemaTemporada();
+      iniciarSistema();
+      cargarPerfiles();
+      renderizar();
+    });
   </script>
 </body>
 </html>
