@@ -6,47 +6,68 @@
   <title>Control de Asistencia</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
+    body { margin: 0; background-color: #0f172a; color: #f8fafc; padding: 16px; min-height: 100vh; transition: background 0.5s ease; }
+    body.tema-navidad {
+      background-color: #0b192c;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(220, 38, 38, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(22, 163, 74, 0.22) 0%, transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(253, 224, 71, 0.12) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 28px 28px;
+      background-position: 0 0, 0 0, 0 0, 14px 14px;
+    }
+    body.tema-patrio { background-color: #0f172a; background-image: radial-gradient(circle at 15% 20%, rgba(22, 163, 74, 0.22) 0%, transparent 45%), radial-gradient(circle at 85% 80%, rgba(220, 38, 38, 0.22) 0%, transparent 45%); }
+    body.tema-muertos { background-color: #1c1024; background-image: radial-gradient(circle at 20% 20%, rgba(249, 115, 22, 0.22) 0%, transparent 45%), radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.22) 0%, transparent 45%); }
+    body.tema-febrero { background-color: #1f0d18; background-image: radial-gradient(circle at 25% 20%, rgba(244, 63, 94, 0.22) 0%, transparent 50%); }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    h1 { font-size: 1.25rem; margin: 0; }
+    h1 { font-size: 1.25rem; margin: 0; display: flex; align-items: center; gap: 8px; }
     .btn-admin { background: #334155; color: #fff; border: 1px solid #475569; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
-    .card { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
+    .card { background: rgba(30, 41, 59, 0.94); border: 1px solid rgba(148, 163, 184, 0.15); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+    .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; border: 2px solid #334155; }
     video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    input, select { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1.05rem; margin-bottom: 10px; }
+    input, select { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; margin-bottom: 10px; }
     .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn { padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer; }
-    .btn:active { transform: scale(0.98); }
     .btn-in { background: #16a34a; }
     .btn-out { background: #dc2626; }
-    .btn-new { background: #2563eb; width: 100%; margin-bottom: 12px; padding: 12px; font-size: 0.95rem; }
+    .btn-add { background: #2563eb; width: 100%; padding: 13px; font-size: 0.98rem; margin-bottom: 14px; }
     .btn-wa { background: #25d366; color: #052e16; width: 100%; margin-bottom: 10px; }
     .btn-del { background: #475569; width: 100%; }
+    .btn-mini-del { background: #991b1b; color: #fecaca; border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; margin-left: auto; }
     .item { display: flex; align-items: center; gap: 12px; background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; }
-    .item img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #334155; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+    .item img { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; background: #334155; flex-shrink: 0; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; margin-right: 4px; margin-top: 3px; }
     .b-in { background: #14532d; color: #86efac; }
     .b-out { background: #7f1d1d; color: #fca5a5; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 999; padding: 16px; overflow-y: auto; }
+    .b-tol { background: #1e3a8a; color: #93c5fd; }
+    .b-ret { background: #78350f; color: #fde047; }
+    .b-falta { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    .b-te { background: #312e81; color: #c7d2fe; }
+    .alerta-box { display: none; padding: 14px; border-radius: 12px; margin-bottom: 14px; font-size: 0.92rem; line-height: 1.4; }
+    .alerta-ambar { background: rgba(120, 53, 15, 0.92); border: 1.5px solid #f59e0b; color: #fef3c7; }
+    .alerta-roja { background: rgba(127, 29, 29, 0.95); border: 1.5px solid #ef4444; color: #fee2e2; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 999; padding: 16px; overflow-y: auto; }
     .modal.open { display: block; }
-    .modal-content { background: #1e293b; max-width: 520px; margin: 20px auto; border-radius: 16px; padding: 18px; }
+    .modal-content { background: #1e293b; max-width: 540px; margin: 16px auto; border-radius: 16px; padding: 18px; border: 1px solid #334155; }
     #estadoCam { color: #fbbf24; font-size: 0.9rem; text-align: center; margin-bottom: 8px; }
     .perfiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .perfil-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; }
     .perfil-card.activo { border-color: #38bdf8; background: #172554; }
-    .perfil-card img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; background: #334155; }
+    .perfil-card img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; background: #334155; }
     .perfil-nom { font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .perfil-rol { font-size: 0.75rem; color: #94a3b8; }
-    .perfil-hor { font-size: 0.72rem; color: #38bdf8; margin-top: 2px; }
-    .seleccionado-box { background: #0f172a; border: 1px solid #38bdf8; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 600; color: #7dd3fc; font-size: 0.92rem; }
+    .perfil-hor { font-size: 0.7rem; color: #38bdf8; margin-top: 2px; }
+    .seleccionado-box { background: #0f172a; border: 1px solid #38bdf8; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 600; color: #7dd3fc; font-size: 0.9rem; }
+    .sec-admin { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #334155; }
+    .rol-tag { display: inline-block; background: #1e3a8a; color: #93c5fd; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; }
   </style>
 </head>
 <body>
-
   <div class="header">
     <div>
-      <h1>Control de Asistencia</h1>
-      <div id="reloj" style="color:#94a3b8; font-size:0.9rem;"></div>
+      <h1 id="tituloApp">Control de Asistencia</h1>
+      <div id="reloj" style="color:#cbd5e1; font-size:0.9rem; margin-top:2px;"></div>
     </div>
     <button type="button" class="btn-admin" onclick="abrirAdmin()">Admin</button>
   </div>
@@ -57,34 +78,15 @@
       <video id="video" autoplay playsinline muted></video>
     </div>
     <canvas id="canvas" style="display:none;"></canvas>
-
-    <!-- Selector rápido de empleados guardados -->
-    <div id="zonaPerfiles" style="display:none;">
-      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:6px;">1. Toca tu perfil:</div>
+    <div id="alertaVisual" class="alerta-box"></div>
+    <div id="zonaPerfiles">
+      <div style="font-size:0.88rem; color:#cbd5e1; margin-bottom:8px; font-weight:600;">1. Toca tu foto para seleccionarte:</div>
       <div id="gridPerfiles" class="perfiles-grid"></div>
       <div id="bannerSeleccion" class="seleccionado-box" style="display:none;"></div>
-      <button type="button" class="btn btn-new" onclick="mostrarRegistroNuevo()">+ Registrar empleado nuevo (1ra vez)</button>
     </div>
-
-    <!-- Formulario de primera vez -->
-    <div id="formNuevo">
-      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:6px;">Registro de primera vez (mira a la cámara):</div>
-      <input type="text" id="nombre" placeholder="Nombre completo">
-      <input type="text" id="perfil" placeholder="Perfil / Puesto (ej. Ventas, Caja, Almacén)">
-      <select id="horario">
-        <option value="">-- Selecciona tu Perfil de Horario --</option>
-        <option value="Matutino (08:00 - 16:00)">Matutino (08:00 - 16:00)</option>
-        <option value="Oficina (09:00 - 18:00)">Oficina (09:00 - 18:00)</option>
-        <option value="Vespertino (14:00 - 22:00)">Vespertino (14:00 - 22:00)</option>
-        <option value="Mixto / Flexible">Mixto / Flexible</option>
-        <option value="Adicional (Martes TE >18:30)">Adicional (Martes TE >18:30)</option>
-      </select>
-      <button type="button" id="btnCancelarNuevo" class="btn btn-del" style="display:none; margin-bottom:10px; padding:10px; font-size:0.9rem;" onclick="cancelarRegistroNuevo()">Volver a perfiles guardados</button>
-    </div>
-
     <div class="row-btns">
-      <button type="button" class="btn btn-in" onclick="registrar('ENTRADA')">ENTRADA</button>
-      <button type="button" class="btn btn-out" onclick="registrar('SALIDA')">SALIDA</button>
+      <button type="button" class="btn btn-in" onclick="intentarRegistro('ENTRADA')">ENTRADA</button>
+      <button type="button" class="btn btn-out" onclick="intentarRegistro('SALIDA')">SALIDA</button>
     </div>
   </div>
 
@@ -92,31 +94,76 @@
     <h3 style="margin-top:0;">Últimos registros</h3>
     <div id="lista"></div>
   </div>
+  <div id="modalSupervisor" class="modal">
+    <div class="modal-content" style="border: 2px solid #ef4444;">
+      <h3 style="margin-top:0; color:#fca5a5;">⚠️ Registro fuera de horario (09:01+)</h3>
+      <p style="font-size:0.92rem; color:#e2e8f0; line-height:1.45;">
+        El horario de entrada con tolerancia ha concluido (09:00).<br>
+        <strong>Para registrar requiere autorización de entrada por supervisor.</strong>
+      </p>
+      <input type="password" id="pinSupInput" placeholder="Ingresa PIN de Supervisor">
+      <div style="display:grid; gap:10px; margin-top:8px;">
+        <button type="button" class="btn btn-in" onclick="resolverSupervisor('AUTORIZADA')">✅ ENTRADA AUTORIZADA (Labora)</button>
+        <button type="button" class="btn btn-out" onclick="resolverSupervisor('NO_AUTORIZADA')">⛔ ACCESO NO AUTORIZADO (Retorno)</button>
+        <button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
   <div id="modalAdmin" class="modal">
     <div class="modal-content">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <h2 style="margin:0;">Panel Admin</h2>
         <button type="button" class="btn-admin" onclick="cerrarAdmin()">Cerrar X</button>
       </div>
-
-      <button type="button" class="btn btn-wa" onclick="exportarWhatsApp()">Descargar y Enviar por WhatsApp (.enc)</button>
-      <button type="button" class="btn btn-del" onclick="borrarTodo()">Borrar todos los registros</button>
-
+      <div id="etiquetaRolAdmin" class="rol-tag"></div>
+      <div id="bloqueAdminPrincipal">
+        <div class="sec-admin">
+          <h4 style="margin:0 0 8px; color:#38bdf8;">+ Dar de alta empleado (usa cámara activa)</h4>
+          <input type="text" id="adminNombre" placeholder="Nombre completo del empleado">
+          <input type="text" id="adminPuesto" placeholder="Puesto / Área (ej. Ventas, Almacén)">
+          <select id="adminHorario">
+            <option value="PERFIL_1">Perfil 1: 08:30-18:30 (TE 18:30-21:00 Martes y 1/16)</option>
+            <option value="PERFIL_2">Perfil 2: 08:30-18:30 (TE abierto antes 8:30 y después 18:30)</option>
+          </select>
+          <button type="button" class="btn btn-add" onclick="agregarEmpleadoAdmin()">📸 Capturar Foto y Guardar Empleado</button>
+          <h4 style="margin:8px 0; color:#cbd5e1;">Empleados activos (<span id="totalEmp">0</span>)</h4>
+          <div id="listaEmpleadosAdmin"></div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-wa" onclick="exportarWhatsApp()">📥 Descargar y Enviar Base de Datos (.enc)</button>
+      <button type="button" id="btnBorrarHistorial" class="btn btn-del" onclick="borrarTodo()">Borrar historial de asistencias</button>
       <h4 style="margin:16px 0 8px;">Historial completo (<span id="totalReg">0</span>)</h4>
       <div id="listaAdmin"></div>
     </div>
   </div>
   <script>
-    const PIN_ADMIN = "1234";
-    const CLAVE_ENCRIPTACION = "ClaveAsistencia2026";
+    const PIN_ADMIN_PRINCIPAL = "1234";
+    const PIN_ADMIN_REPORTES  = "4321";
+    const PIN_SUPERVISOR      = "5678";
+    const CLAVE_ENCRIPTACION  = "ClaveAsistencia2026";
+
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
     let empleadoActivo = null;
-    let modoNuevo = false;
+    let pendienteRegistro = null;
+    let rolAdminActual = null;
+
+    function aplicarTemaTemporada() {
+      const mes = new Date().getMonth();
+      const titulo = document.getElementById("tituloApp");
+      document.body.className = "";
+      if (mes === 11) { document.body.classList.add("tema-navidad"); titulo.innerHTML = "🎄 Control de Asistencia ❄️"; }
+      else if (mes === 8) { document.body.classList.add("tema-patrio"); titulo.innerHTML = "🇲🇽 Control de Asistencia"; }
+      else if (mes === 9 || mes === 10) { document.body.classList.add("tema-muertos"); titulo.innerHTML = "🌼 Control de Asistencia"; }
+      else if (mes === 1) { document.body.classList.add("tema-febrero"); titulo.innerHTML = "❤️ Control de Asistencia"; }
+    }
 
     setInterval(() => {
-      document.getElementById("reloj").textContent = new Date().toLocaleString("es-MX");
+      document.getElementById("reloj").textContent = new Date().toLocaleString("es-MX", {
+        weekday: "long", year: "numeric", month: "short", day: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
     }, 1000);
 
     async function iniciarCamara() {
@@ -139,33 +186,90 @@
       if (!video.videoWidth) return "";
       canvas.width = 320;
       canvas.height = 240;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/jpeg", 0.6);
+    }
+
+    function esDiaInhabil(fecha) {
+      const diaSem = fecha.getDay();
+      if (diaSem === 0 || diaSem === 6) return true;
+      const m = fecha.getMonth() + 1, d = fecha.getDate();
+      if ((m === 1 && d === 1) || (m === 5 && d === 1) || (m === 9 && d === 16) || (m === 12 && d === 25)) return true;
+      if (diaSem === 1) {
+        if (m === 2 && d <= 7) return true;
+        if (m === 3 && d >= 15 && d <= 21) return true;
+        if (m === 11 && d >= 15 && d <= 21) return true;
+      }
+      return false;
+    }
+
+    function esDiaQuincenaHabil(hoy) {
+      const anio = hoy.getFullYear(), mes = hoy.getMonth();
+      const targets = [new Date(anio, mes, 1), new Date(anio, mes, 16)];
+      for (let t of targets) {
+        while (esDiaInhabil(t)) { t.setDate(t.getDate() + 1); }
+        if (t.getFullYear() === hoy.getFullYear() && t.getMonth() === hoy.getMonth() && t.getDate() === hoy.getDate()) return true;
+      }
+      return false;
+    }
+
+    function formatearMinutos(mins) {
+      const h = Math.floor(mins / 60), m = mins % 60;
+      return h > 0 ? `+${h}h ${m}m TE` : `+${m} min TE`;
+    }
+
+    function calcularReglas(ahora, tipo, perfilCodigo) {
+      const mins = ahora.getHours() * 60 + ahora.getMinutes();
+      const entradaBase = 8 * 60 + 30, toleranciaMax = 8 * 60 + 45, retardoMax = 9 * 60;
+      const salidaBase = 18 * 60 + 30, topeP1 = 21 * 60;
+      let estatus = "A TIEMPO", tiempoExtra = "", requiereSup = false;
+
+      if (tipo === "ENTRADA") {
+        if (mins < entradaBase && perfilCodigo === "PERFIL_2") { estatus = "A TIEMPO"; tiempoExtra = formatearMinutos(entradaBase - mins); }
+        else if (mins <= entradaBase) { estatus = "A TIEMPO"; }
+        else if (mins <= toleranciaMax) { estatus = "TOLERANCIA"; }
+        else if (mins <= retardoMax) { estatus = "RETARDO"; }
+        else { estatus = "FUERA DE HORARIO (09:01+)"; requiereSup = true; }
+      } else if (tipo === "SALIDA") {
+        estatus = "SALIDA NORMAL";
+        if (mins > salidaBase) {
+          if (perfilCodigo === "PERFIL_1" && (ahora.getDay() === 2 || esDiaQuincenaHabil(ahora))) {
+            const minsEfectivos = Math.min(mins, topeP1) - salidaBase;
+            if (minsEfectivos > 0) tiempoExtra = formatearMinutos(minsEfectivos);
+          } else if (perfilCodigo === "PERFIL_2") {
+            tiempoExtra = formatearMinutos(mins - salidaBase);
+          }
+        }
+      }
+      return { estatus, tiempoExtra, requiereSup };
+    }
+    function mostrarAlertaVisual(tipoAlerta, htmlMensaje) {
+      const box = document.getElementById("alertaVisual");
+      box.className = "alerta-box " + (tipoAlerta === "ambar" ? "alerta-ambar" : "alerta-roja");
+      box.innerHTML = htmlMensaje;
+      box.style.display = "block";
+      setTimeout(() => { box.style.display = "none"; }, 9000);
+    }
+
+    function textoPerfil(cod) {
+      return cod === "PERFIL_2" ? "Perfil 2 (TE Abierto <8:30 y >18:30)" : "Perfil 1 (TE 18:30-21:00 Mar y 1/16)";
     }
 
     function cargarPerfiles() {
       const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
-      const zona = document.getElementById("zonaPerfiles");
-      const form = document.getElementById("formNuevo");
-      const btnCancelar = document.getElementById("btnCancelarNuevo");
-
-      if (empleados.length > 0 && !modoNuevo) {
-        zona.style.display = "block";
-        form.style.display = "none";
-        document.getElementById("gridPerfiles").innerHTML = empleados.map((emp, idx) => `
-          <div class="perfil-card ${empleadoActivo && empleadoActivo.id === emp.id ? 'activo' : ''}" onclick="seleccionarEmpleado(${idx})">
-            <img src="${emp.fotoBase || ''}" alt="Perfil">
-            <div class="perfil-nom">${emp.nombre}</div>
-            <div class="perfil-rol">${emp.perfil}</div>
-            <div class="perfil-hor">${emp.horario || 'Sin horario'}</div>
-          </div>
-        `).join("");
-      } else {
-        zona.style.display = "none";
-        form.style.display = "block";
-        btnCancelar.style.display = empleados.length > 0 ? "block" : "none";
+      const grid = document.getElementById("gridPerfiles");
+      if (!empleados.length) {
+        grid.innerHTML = "<div style='grid-column:1/-1; color:#94a3b8; font-size:0.9rem; padding:10px; background:#0f172a; border-radius:10px;'>No hay empleados registrados. El Admin Principal debe darlos de alta en el botón <b>Admin</b>.</div>";
+        return;
       }
+      grid.innerHTML = empleados.map((emp, idx) => `
+        <div class="perfil-card ${empleadoActivo && empleadoActivo.id === emp.id ? 'activo' : ''}" onclick="seleccionarEmpleado(${idx})">
+          <img src="${emp.fotoBase || ''}" alt="Perfil">
+          <div class="perfil-nom">${emp.nombre}</div>
+          <div class="perfil-rol">${emp.puesto}</div>
+          <div class="perfil-hor">${emp.horario === 'PERFIL_2' ? 'Perfil 2' : 'Perfil 1'}</div>
+        </div>
+      `).join("");
     }
 
     function seleccionarEmpleado(idx) {
@@ -173,176 +277,176 @@
       empleadoActivo = empleados[idx];
       const banner = document.getElementById("bannerSeleccion");
       banner.style.display = "block";
-      banner.textContent = "Seleccionado: " + empleadoActivo.nombre + " | " + empleadoActivo.perfil + " | " + (empleadoActivo.horario || "General");
+      banner.textContent = "Seleccionado: " + empleadoActivo.nombre + " | " + empleadoActivo.puesto + " | " + textoPerfil(empleadoActivo.horario);
       cargarPerfiles();
     }
 
-    function mostrarRegistroNuevo() {
-      modoNuevo = true;
-      empleadoActivo = null;
-      document.getElementById("bannerSeleccion").style.display = "none";
-      cargarPerfiles();
-    }
+    function intentarRegistro(tipo) {
+      if (!empleadoActivo) return alert("Por favor toca tu foto arriba para seleccionarte antes de marcar " + tipo + ".");
+      const ahora = new Date(), fotoActual = tomarFoto();
+      const evalReg = calcularReglas(ahora, tipo, empleadoActivo.horario);
 
-    function cancelarRegistroNuevo() {
-      modoNuevo = false;
-      cargarPerfiles();
-    }
-
-    function registrar(tipo) {
-      const ahora = new Date();
-      const fotoActual = tomarFoto();
-      let nombreFinal = "";
-      let perfilFinal = "";
-      let horarioFinal = "";
-
-      const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
-
-      if (empleados.length > 0 && !modoNuevo) {
-        if (!empleadoActivo) return alert("Por favor toca tu perfil arriba antes de marcar " + tipo + ".");
-        nombreFinal = empleadoActivo.nombre;
-        perfilFinal = empleadoActivo.perfil;
-        horarioFinal = empleadoActivo.horario || "General";
-      } else {
-        const inputNom = document.getElementById("nombre");
-        const inputPer = document.getElementById("perfil");
-        const inputHor = document.getElementById("horario");
-        nombreFinal = inputNom.value.trim();
-        perfilFinal = inputPer.value.trim() || "General";
-        horarioFinal = inputHor.value;
-
-        if (!nombreFinal) return alert("Por favor escribe tu nombre completo.");
-        if (!horarioFinal) return alert("Por favor selecciona tu Perfil de Horario.");
-
-        const nuevoEmp = {
-          id: Date.now(),
-          nombre: nombreFinal,
-          perfil: perfilFinal,
-          horario: horarioFinal,
-          fotoBase: fotoActual
-        };
-        empleados.push(nuevoEmp);
-        localStorage.setItem("empleados_db", JSON.stringify(empleados));
-
-        inputNom.value = "";
-        inputPer.value = "";
-        inputHor.value = "";
-        modoNuevo = false;
-        empleadoActivo = nuevoEmp;
+      if (evalReg.requiereSup) {
+        mostrarAlertaVisual("roja", "<strong>⛔ Llegada después de las 09:00 (Fuera de horario)</strong><br>Para registrar requiere autorización de entrada por supervisor.");
+        pendienteRegistro = { emp: empleadoActivo, tipo, ahora, fotoActual };
+        document.getElementById("pinSupInput").value = "";
+        document.getElementById("modalSupervisor").classList.add("open");
+        return;
       }
+      if (evalReg.estatus === "RETARDO") {
+        mostrarAlertaVisual("ambar", "<strong>⚠️ RETARDO REGISTRADO (08:46 - 09:00)</strong><br>Empleado: " + empleadoActivo.nombre + " — Hora: " + ahora.toLocaleTimeString("es-MX"));
+      }
+      guardarRegistroFinal(empleadoActivo, tipo, ahora, fotoActual, evalReg.estatus, evalReg.tiempoExtra);
+    }
 
+    function resolverSupervisor(decision) {
+      const pin = document.getElementById("pinSupInput").value;
+      if (pin !== PIN_SUPERVISOR && pin !== PIN_ADMIN_PRINCIPAL) return alert("PIN de Supervisor incorrecto. Registro bloqueado.");
+      if (!pendienteRegistro) return;
+      const { emp, tipo, ahora, fotoActual } = pendienteRegistro;
+      const estatusFinal = decision === "AUTORIZADA" ? "ENTRADA AUTORIZADA (09:01+)" : "NO AUTORIZADO - RETORNO";
+      if (decision === "NO_AUTORIZADA") {
+        mostrarAlertaVisual("roja", "<strong>⛔ ACCESO NO AUTORIZADO (Retorno por impuntualidad)</strong><br>Constancia registrada para " + emp.nombre + ".");
+      }
+      guardarRegistroFinal(emp, tipo, ahora, fotoActual, estatusFinal, "");
+      cerrarSupervisor();
+    }
+
+    function cerrarSupervisor() { pendienteRegistro = null; document.getElementById("modalSupervisor").classList.remove("open"); }
+
+    function guardarRegistroFinal(emp, tipo, ahora, fotoActual, estatus, tiempoExtra) {
       const registro = {
-        id: Date.now(),
-        nombre: nombreFinal,
-        perfil: perfilFinal,
-        horario: horarioFinal,
-        tipo: tipo,
-        fecha: ahora.toLocaleDateString("es-MX"),
-        hora: ahora.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        foto: fotoActual
+        id: Date.now(), nombre: emp.nombre, puesto: emp.puesto, perfilHorario: textoPerfil(emp.horario),
+        tipo, estatus, tiempoExtra, fecha: ahora.toLocaleDateString("es-MX"),
+        hora: ahora.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), foto: fotoActual
       };
-
       const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
       datos.unshift(registro);
       localStorage.setItem("reg_db", JSON.stringify(datos));
-
       empleadoActivo = null;
       document.getElementById("bannerSeleccion").style.display = "none";
       cargarPerfiles();
       renderizar();
-      alert(tipo + " registrada para " + nombreFinal + "\nHorario: " + horarioFinal);
+      alert(tipo + " registrada: " + emp.nombre + "\nEstado: " + estatus + (tiempoExtra ? "\nTiempo Extra: " + tiempoExtra : ""));
+    }
+    function badgeEstatus(est) {
+      if (!est) return "";
+      if (est.includes("TOLERANCIA")) return `<span class="badge b-tol">${est}</span>`;
+      if (est.includes("RETARDO")) return `<span class="badge b-ret">${est}</span>`;
+      if (est.includes("AUTORIZADA") || est.includes("RETORNO")) return `<span class="badge b-falta">${est}</span>`;
+      return `<span class="badge b-in">${est}</span>`;
     }
 
     function renderizar() {
       const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
-      const html = datos.slice(0, 10).map(r => `
-        <div class="item">
-          <img src="${r.foto || ''}" alt="Foto">
-          <div>
-            <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.85rem;">(${r.perfil || 'General'})</span></div>
-            <div style="font-size:0.8rem; color:#cbd5e1;">${r.horario || ''}</div>
-            <div style="font-size:0.85rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
-            <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
-          </div>
-        </div>
-      `).join("");
-      document.getElementById("lista").innerHTML = html || "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
+      document.getElementById("lista").innerHTML = datos.slice(0, 10).map(r => `
+        <div class="item"><img src="${r.foto || ''}" alt="Foto"><div>
+          <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(${r.puesto || ''})</span></div>
+          <div style="font-size:0.83rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
+          <div><span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>${badgeEstatus(r.estatus)}${r.tiempoExtra ? `<span class="badge b-te">${r.tiempoExtra}</span>` : ''}</div>
+        </div></div>
+      `).join("") || "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
     }
 
     function abrirAdmin() {
-      const pin = prompt("Ingresa el PIN de Admin (por defecto 1234):");
-      if (pin !== PIN_ADMIN) {
-        if (pin !== null) alert("PIN incorrecto");
-        return;
+      const pin = prompt("Ingresa el PIN de Administrador:");
+      if (pin === PIN_ADMIN_PRINCIPAL) rolAdminActual = "PRINCIPAL";
+      else if (pin === PIN_ADMIN_REPORTES) rolAdminActual = "REPORTES";
+      else { if (pin !== null) alert("PIN incorrecto (El Supervisor no tiene acceso al Panel Admin)."); return; }
+
+      const esPrincipal = rolAdminActual === "PRINCIPAL";
+      document.getElementById("etiquetaRolAdmin").textContent = esPrincipal ? "🔑 Sesión: Admin Principal (Control Total)" : "📤 Sesión: Admin Reportes (Solo Descarga y Consulta)";
+      document.getElementById("bloqueAdminPrincipal").style.display = esPrincipal ? "block" : "none";
+      document.getElementById("btnBorrarHistorial").style.display = esPrincipal ? "block" : "none";
+      renderizarAdmin();
+      document.getElementById("modalAdmin").classList.add("open");
+    }
+
+    function renderizarAdmin() {
+      if (rolAdminActual === "PRINCIPAL") {
+        const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
+        document.getElementById("totalEmp").textContent = empleados.length;
+        document.getElementById("listaEmpleadosAdmin").innerHTML = empleados.map((e, i) => `
+          <div class="item" style="padding:8px;"><img src="${e.fotoBase || ''}" style="width:42px; height:42px;">
+          <div style="font-size:0.85rem;"><strong>${e.nombre}</strong> (${e.puesto})<br><span style="color:#38bdf8; font-size:0.76rem;">${textoPerfil(e.horario)}</span></div>
+          <button type="button" class="btn-mini-del" onclick="eliminarEmpleado(${i})">Eliminar</button></div>
+        `).join("") || "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados dados de alta.</p>";
       }
       const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
       document.getElementById("totalReg").textContent = datos.length;
       document.getElementById("listaAdmin").innerHTML = datos.map(r => `
-        <div class="item">
-          <img src="${r.foto || ''}" alt="Foto">
-          <div>
-            <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.85rem;">(${r.perfil || 'General'})</span></div>
-            <div style="font-size:0.8rem; color:#cbd5e1;">${r.horario || ''}</div>
-            <div style="font-size:0.85rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
-            <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
-          </div>
-        </div>
+        <div class="item"><img src="${r.foto || ''}" alt="Foto"><div>
+          <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(${r.puesto || ''})</span></div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">${r.perfilHorario || ''}</div>
+          <div style="font-size:0.83rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
+          <div><span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>${badgeEstatus(r.estatus)}${r.tiempoExtra ? `<span class="badge b-te">${r.tiempoExtra}</span>` : ''}</div>
+        </div></div>
       `).join("") || "<p style='color:#94a3b8;'>Sin registros.</p>";
-
-      document.getElementById("modalAdmin").classList.add("open");
     }
 
-    function cerrarAdmin() {
-      document.getElementById("modalAdmin").classList.remove("open");
+    function agregarEmpleadoAdmin() {
+      if (rolAdminActual !== "PRINCIPAL") return;
+      const nombre = document.getElementById("adminNombre").value.trim();
+      const puesto = document.getElementById("adminPuesto").value.trim() || "General";
+      const horario = document.getElementById("adminHorario").value;
+      if (!nombre) return alert("Escribe el nombre del empleado.");
+      const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
+      empleados.push({ id: Date.now(), nombre, puesto, horario, fotoBase: tomarFoto() });
+      localStorage.setItem("empleados_db", JSON.stringify(empleados));
+      document.getElementById("adminNombre").value = "";
+      document.getElementById("adminPuesto").value = "";
+      cargarPerfiles();
+      renderizarAdmin();
+      alert("Empleado agregado correctamente: " + nombre);
     }
+
+    function eliminarEmpleado(idx) {
+      if (rolAdminActual !== "PRINCIPAL") return;
+      const empleados = JSON.parse(localStorage.getItem("empleados_db") || "[]");
+      if (confirm("¿Eliminar del sistema a " + empleados[idx].nombre + "?")) {
+        empleados.splice(idx, 1);
+        localStorage.setItem("empleados_db", JSON.stringify(empleados));
+        empleadoActivo = null;
+        cargarPerfiles();
+        renderizarAdmin();
+      }
+    }
+
+    function cerrarAdmin() { rolAdminActual = null; document.getElementById("modalAdmin").classList.remove("open"); }
 
     async function exportarWhatsApp() {
       try {
         const datos = JSON.parse(localStorage.getItem("reg_db") || "[]");
         if (!datos.length) return alert("No hay registros para exportar.");
-
         const enc = new TextEncoder();
         const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
         const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
         const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(datos)));
-
-        const paq = JSON.stringify({
-          salt: btoa(String.fromCharCode(...salt)),
-          iv: btoa(String.fromCharCode(...iv)),
-          data: btoa(String.fromCharCode(...new Uint8Array(cif)))
-        });
-
+        const paq = JSON.stringify({ salt: btoa(String.fromCharCode(...salt)), iv: btoa(String.fromCharCode(...iv)), data: btoa(String.fromCharCode(...new Uint8Array(cif))) });
         const nombre = "asistencia_" + new Date().toISOString().slice(0, 10) + ".enc";
-        const blob = new Blob([paq], { type: "text/plain" });
-
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
+        a.href = URL.createObjectURL(new Blob([paq], { type: "text/plain" }));
         a.download = nombre;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-
         const file = new File([paq], nombre, { type: "text/plain" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: "Reporte Asistencia" });
-        } else {
-          alert("Archivo descargado en tu carpeta Descargas como: " + nombre);
-        }
-      } catch (e) {
-        alert("El archivo se guardó en Descargas. Puedes adjuntarlo manualmente en WhatsApp.");
-      }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Reporte Asistencia" });
+        else alert("Archivo descargado en tu carpeta Descargas como: " + nombre);
+      } catch (e) { alert("El archivo se guardó en Descargas. Puedes adjuntarlo manualmente en WhatsApp."); }
     }
 
     function borrarTodo() {
-      if (confirm("¿Seguro que deseas borrar TODOS los registros de asistencia? (Los perfiles guardados se conservarán)")) {
+      if (rolAdminActual !== "PRINCIPAL") return;
+      if (confirm("¿Seguro que deseas borrar TODO el historial de asistencias? (Los empleados registrados se conservarán)")) {
         localStorage.removeItem("reg_db");
         renderizar();
-        cerrarAdmin();
+        renderizarAdmin();
       }
     }
 
+    aplicarTemaTemporada();
     iniciarCamara();
     cargarPerfiles();
     renderizar();
