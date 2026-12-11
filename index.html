@@ -63,6 +63,23 @@
     .seleccionado-box { background: #0f172a; border: 1px solid #38bdf8; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 600; color: #7dd3fc; font-size: 0.9rem; }
     .sec-admin { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #334155; }
     .rol-tag { display: inline-block; background: #1e3a8a; color: #93c5fd; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; }
+
+    /* Ajuste automático para Tablet en horizontal (Landscape) */
+    @media (orientation: landscape) and (min-width: 680px) {
+      body { max-width: 1100px; margin: 0 auto; padding: 12px 18px; }
+      .header { margin-bottom: 10px; }
+      #cardPrincipal {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 14px 18px;
+        align-items: start;
+      }
+      #estadoCam { grid-column: 1 / -1; margin-bottom: 0; }
+      .alerta-box { grid-column: 1 / -1; margin-bottom: 4px; }
+      .cam-box { width: 100%; max-width: 300px; aspect-ratio: 4/3; margin: 0; grid-row: span 2; }
+      #zonaPerfiles { grid-column: 2; }
+      .row-btns { grid-column: 2; }
+    }
   </style>
 </head>
 <body>
@@ -74,7 +91,7 @@
     <button type="button" class="btn-admin" onclick="abrirAdmin()">Admin</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="cardPrincipal">
     <div id="estadoCam">Iniciando cámara y motor facial...</div>
     <div class="cam-box">
       <video id="video" autoplay playsinline muted></video>
