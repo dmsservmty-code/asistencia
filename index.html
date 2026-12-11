@@ -171,7 +171,23 @@
           audio: false
         });
         video.srcObject = stream;
-        estado.textContent = "Cargando modelos de reconocimiento facial...";
+        await video.play();
+        estado.textContent = "⏳ Cámara encendida. Descargando modelos IA (5-10 seg)...";
+      } catch (e) {
+        estado.textContent = "⛔ No se pudo abrir la cámara. Revisa permisos en Chrome.";
+        estado.style.color = "#f87171";
+        return;
+      }
+
+      try {
+        let intentos = 0;
+        while (typeof faceapi === "undefined" && intentos < 20) {
+          await new Promise(r => setTimeout(r, 500));
+          intentos++;
+        }
+        if (typeof faceapi === "undefined") {
+          throw new Error("No se descargó la librería facial. Revisa tu conexión a internet.");
+        }
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODELOS_IA_URL),
           faceapi.nets.faceLandmark68Net.loadFromUri(MODELOS_IA_URL),
@@ -181,8 +197,8 @@
         estado.textContent = "✅ Cámara y Reconocimiento Facial listos";
         estado.style.color = "#4ade80";
       } catch (e) {
-        estado.textContent = "Error al iniciar cámara o red IA: " + e.message;
-        estado.style.color = "#f87171";
+        estado.textContent = "⚠️ Error cargando IA: " + e.message;
+        estado.style.color = "#fbbf24";
       }
     }
 
@@ -326,7 +342,6 @@
         return;
       }
 
-      // Comparación biométrica (distancia euclidiana < 0.52 = misma persona)
       const distancia = faceapi.euclideanDistance(new Float32Array(empleadoActivo.descriptor), new Float32Array(huellaActual));
       if (distancia > 0.52) {
         mostrarAlertaVisual("roja", "<strong>🚫 ROSTRO NO COINCIDE</strong><br>La persona frente a la cámara no coincide con el perfil de <b>" + empleadoActivo.nombre + "</b>. Registro bloqueado.");
