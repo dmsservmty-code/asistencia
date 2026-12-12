@@ -96,7 +96,7 @@
     <div id="alertaVisual" class="alerta-box"></div>
     <div id="zonaPerfiles">
       <div id="bannerSeleccion" class="seleccionado-box" style="display:none;"></div>
-      <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:8px;">Mira a la cámara para identificarte automáticamente y presiona ENTRADA o SALIDA:</div>
+      <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:8px;">Mira a la cámara y presiona ENTRADA o SALIDA (reconocimiento automático):</div>
       <div id="gridPerfiles" class="perfiles-grid"></div>
     </div>
     <div class="row-btns">
@@ -165,7 +165,7 @@
     let modelosListos = false;
     let streamActual = null;
     let modoCamaraActual = "user";
-    let escaneandoVivo = false;
+    let ocupadoIA = false;
 
     function obtenerLista(clave) {
       try {
@@ -194,20 +194,28 @@
     }, 1000);
 
     async function encenderCamara(modo = "user", elementoVideo = video) {
-      if (streamActual) streamActual.getTracks().forEach(t => t.stop());
-      modoCamaraActual = modo;
       try {
-        streamActual = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: modo, width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-      } catch (e) {
-        streamActual = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (streamActual) {
+          streamActual.getTracks().forEach(t => t.stop());
+          streamActual = null;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        modoCamaraActual = modo;
+        try {
+          streamActual = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: modo, width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+        } catch (e) {
+          streamActual = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        elementoVideo.srcObject = streamActual;
+        if (modo === "user") elementoVideo.classList.add("espejo");
+        else elementoVideo.classList.remove("espejo");
+        await elementoVideo.play();
+      } catch (err) {
+        console.error("Error cámara:", err);
       }
-      elementoVideo.srcObject = streamActual;
-      if (modo === "user") elementoVideo.classList.add("espejo");
-      else elementoVideo.classList.remove("espejo");
-      await elementoVideo.play();
     }
 
     async function alternarCamaraAdmin() {
@@ -217,19 +225,18 @@
 
     async function iniciarSistema() {
       const estado = document.getElementById("estadoCam");
-      try {
-        await encenderCamara("user", video);
-        estado.textContent = "⏳ Cámara encendida. Cargando modelos IA...";
-      } catch (e) {
+      await encenderCamara("user", video);
+      if (!streamActual) {
         estado.textContent = "⛔ No se pudo abrir la cámara. Revisa permisos en Chrome.";
         estado.style.color = "#f87171";
         return;
       }
+      estado.textContent = "⏳ Cámara encendida. Cargando modelos IA...";
 
       try {
         let intentos = 0;
-        while (typeof faceapi === "undefined" && intentos < 20) {
-          await new Promise(r => setTimeout(r, 500));
+        while (typeof faceapi === "undefined" && intentos < 25) {
+          await new Promise(r => setTimeout(r, 400));
           intentos++;
         }
         if (typeof faceapi === "undefined") throw new Error("No se encontró face-api.js en el repositorio.");
@@ -251,7 +258,7 @@
     function buscarMejorCoincidencia(huellaActual) {
       const empleados = obtenerLista("empleados_db");
       let mejorEmp = null;
-      let mejorDistancia = 0.52;
+      let mejorDistancia = 0.54;
 
       for (const emp of empleados) {
         if (emp.descriptor && emp.descriptor.length === 128) {
@@ -267,14 +274,14 @@
 
     function iniciarEscaneoAutomatico() {
       setInterval(async () => {
-        if (!modelosListos || escaneandoVivo || rolAdminActual || pendienteRegistro) return;
+        if (!modelosListos || ocupadoIA || rolAdminActual || pendienteRegistro) return;
         if (document.getElementById("modalAdmin").classList.contains("open")) return;
         if (!video.videoWidth || video.paused) return;
 
         const empleados = obtenerLista("empleados_db");
         if (!empleados.length) return;
 
-        escaneandoVivo = true;
+        ocupadoIA = true;
         try {
           const huella = await obtenerHuellaFacial(video);
           if (huella) {
@@ -288,8 +295,8 @@
             }
           }
         } catch (e) {}
-        escaneandoVivo = false;
-      }, 1600);
+        ocupadoIA = false;
+      }, 1800);
     }
 
     function sonar(tipoSonido) {
@@ -338,9 +345,9 @@
     }
 
     async function obtenerHuellaFacial(elementoVideo = video) {
-      if (!modelosListos) return null;
+      if (!modelosListos || !elementoVideo.videoWidth) return null;
       const deteccion = await faceapi
-        .detectSingleFace(elementoVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+        .detectSingleFace(elementoVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
         .withFaceLandmarks()
         .withFaceDescriptor();
       return deteccion ? Array.from(deteccion.descriptor) : null;
@@ -448,6 +455,7 @@
       const empleados = obtenerLista("empleados_db");
       if (!empleados.length) return alert("No hay empleados registrados en el sistema.");
 
+      ocupadoIA = true;
       const btnIn = document.getElementById("btnIn"), btnOut = document.getElementById("btnOut");
       btnIn.disabled = true; btnOut.disabled = true;
       const estado = document.getElementById("estadoCam");
@@ -456,6 +464,7 @@
 
       const huellaActual = await obtenerHuellaFacial(video);
       btnIn.disabled = false; btnOut.disabled = false;
+      ocupadoIA = false;
       estado.textContent = "✅ Reconocimiento Facial Automático activo";
       estado.style.color = "#4ade80";
 
@@ -522,10 +531,10 @@
       if (!pendienteRegistro) return;
       const { emp, tipo, ahora, fotoActual } = pendienteRegistro;
       let estatusFinal = "";
-      if (decision === "AUTORIZADA") estatusFinal = "ENTRADA AUTORIZADA (09:01+)";
-      else if (decision === "NO_AUTORIZADA") {
+      if (decision === "AUTORIZADA") {
+        estatusFinal = "ENTRADA AUTORIZADA (09:01+)";
+      } else if (decision === "NO_AUTORIZADA") {
         estatusFinal = "NO AUTORIZADO - RETORNO";
-        mostrarAlertaVisual("roja", "<strong>⛔ ACCESO NO AUTORIZADO (Retorno por impuntualidad)</strong><br>Constancia registrada para " + emp.nombre + ".");
 function badgeEstatus(est) {
       if (!est) return "";
       if (est.includes("TOLERANCIA")) return `<span class="badge b-tol">${est}</span>`;
@@ -586,18 +595,25 @@ function badgeEstatus(est) {
     }
 
     async function agregarEmpleadoAdmin() {
-      if (rolAdminActual !== "PRINCIPAL") return;
+      if (rolAdminActual !== "PRINCIPAL" || ocupadoIA) return;
       const nombre = document.getElementById("adminNombre").value.trim();
       const puesto = document.getElementById("adminPuesto").value.trim() || "General";
       const horario = document.getElementById("adminHorario").value;
       if (!nombre) return alert("Escribe el nombre del empleado.");
 
+      ocupadoIA = true;
       const btn = document.getElementById("btnGuardarEmp");
       btn.disabled = true;
       btn.textContent = "⏳ Escaneando rostro...";
-      const descriptor = await obtenerHuellaFacial(videoAdmin);
+
+      let descriptor = null;
+      try {
+        descriptor = await obtenerHuellaFacial(videoAdmin);
+      } catch (e) {}
+
       btn.disabled = false;
       btn.textContent = "📸 Escanear Rostro y Guardar Empleado";
+      ocupadoIA = false;
 
       if (!descriptor) {
         sonar("error");
