@@ -254,7 +254,6 @@
         estado.style.color = "#fbbf24";
       }
     }
-
     function buscarMejorCoincidencia(huellaActual) {
       const empleados = obtenerLista("empleados_db");
       let mejorEmp = null;
@@ -352,6 +351,7 @@
         .withFaceDescriptor();
       return deteccion ? Array.from(deteccion.descriptor) : null;
     }
+
     function esDiaInhabil(fecha) {
       const diaSem = fecha.getDay();
       if (diaSem === 0 || diaSem === 6) return true;
@@ -411,7 +411,6 @@
       }
       return { estatus, tiempoExtra, requiereSup, motivoSup };
     }
-
     function mostrarAlertaVisual(tipoAlerta, htmlMensaje) {
       const box = document.getElementById("alertaVisual");
       box.className = "alerta-box " + (tipoAlerta === "ambar" ? "alerta-ambar" : "alerta-roja");
@@ -535,7 +534,35 @@
         estatusFinal = "ENTRADA AUTORIZADA (09:01+)";
       } else if (decision === "NO_AUTORIZADA") {
         estatusFinal = "NO AUTORIZADO - RETORNO";
-function badgeEstatus(est) {
+        mostrarAlertaVisual("roja", "<strong>⛔ ACCESO NO AUTORIZADO</strong><br>Constancia registrada para " + emp.nombre + ".");
+      } else if (decision === "SALIDA_OK") {
+        estatusFinal = "SALIDA ANTICIPADA AUTORIZADA";
+      }
+      guardarRegistroFinal(emp, tipo, ahora, fotoActual, estatusFinal, "");
+      cerrarSupervisor();
+    }
+
+    function cerrarSupervisor() {
+      pendienteRegistro = null;
+      document.getElementById("modalSupervisor").classList.remove("open");
+    }
+
+    function guardarRegistroFinal(emp, tipo, ahora, fotoActual, estatus, tiempoExtra) {
+      const registro = {
+        id: Date.now(), nombre: emp.nombre, puesto: emp.puesto, perfilHorario: textoPerfil(emp.horario),
+        tipo, estatus, tiempoExtra, fecha: ahora.toLocaleDateString("es-MX"),
+        hora: ahora.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), foto: fotoActual
+      };
+      const datos = obtenerLista("reg_db");
+      datos.unshift(registro);
+      localStorage.setItem("reg_db", JSON.stringify(datos));
+      empleadoActivo = null;
+      document.getElementById("bannerSeleccion").style.display = "none";
+      cargarPerfiles();
+      renderizar();
+      alert("✅ " + tipo + " verificada por rostro: " + emp.nombre + "\nEstado: " + estatus + (tiempoExtra ? "\nTiempo Extra: " + tiempoExtra : ""));
+    }
+    function badgeEstatus(est) {
       if (!est) return "";
       if (est.includes("TOLERANCIA")) return `<span class="badge b-tol">${est}</span>`;
       if (est.includes("RETARDO")) return `<span class="badge b-ret">${est}</span>`;
