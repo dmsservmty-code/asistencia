@@ -149,8 +149,8 @@
           <button type="button" class="btn-flip" onclick="alternarCamaraAdmin()">🔄 Alternar Cámara (Trasera / Frontal)</button>
           <input type="text" id="adminNombre" placeholder="Nombre completo del empleado">
           <select id="adminHorario">
-            <option value="PRODUCCION">Producción (08:30-18:30 | Guardia Mar y 1/16)</option>
-            <option value="CEDIS">Cedis (08:30-18:30 | TE abierto <8:30 y >18:30)</option>
+            <option value="CEDIS">Cedis (08:30-18:30 | Guardia Mar y 1/16)</option>
+            <option value="PRODUCCION">Producción (08:30-18:30 | TE abierto <8:30 y >18:30)</option>
           </select>
           <button type="button" id="btnGuardarEmp" class="btn btn-add" onclick="agregarEmpleadoAdmin()">📸 Escanear Rostro y Guardar Empleado</button>
           <h4 style="margin:8px 0; color:#cbd5e1;">Empleados activos (<span id="totalEmp">0</span>)</h4>
@@ -486,13 +486,13 @@
     function calcularReglas(ahora, tipo, perfilCodigo) {
       const mins = ahora.getHours() * 60 + ahora.getMinutes();
       const entradaBase = 8 * 60 + 30, toleranciaMax = 8 * 60 + 45, retardoMax = 9 * 60;
-      const salidaBase = 18 * 60 + 30;
-      const esProd = esPerfilProduccion(perfilCodigo);
+      const salidaBase = 18 * 60 + 30, topeGuardia = 21 * 60;
+      const esCedis = !esPerfilProduccion(perfilCodigo);
 
       let estatus = "A TIEMPO", minsExtra = 0, minsAdeudo = 0, guardia = "", requiereSup = false, motivoSup = "";
 
       if (tipo === "ENTRADA") {
-        if (mins < entradaBase && !esProd) {
+        if (mins < entradaBase && !esCedis) {
           estatus = "A TIEMPO";
           minsExtra = entradaBase - mins;
         } else if (mins <= entradaBase) {
@@ -513,13 +513,13 @@
         if (mins < salidaBase) {
           estatus = "SALIDA ANTICIPADA (<18:30)";
           minsAdeudo = salidaBase - mins;
-          if (esProd && esDiaGuardia) guardia = "NO";
+          if (esCedis && esDiaGuardia) guardia = "NO";
           requiereSup = true;
           motivoSup = "SALIDA_ANTICIPADA";
         } else {
           estatus = "SALIDA NORMAL";
-          if (esProd) {
-            if (esDiaGuardia) guardia = mins > salidaBase ? "SÍ" : "NO";
+          if (esCedis) {
+            if (esDiaGuardia) guardia = (mins > salidaBase && mins <= topeGuardia) ? "SÍ" : (mins > topeGuardia ? "SÍ" : "NO");
           } else {
             if (mins > salidaBase) minsExtra = mins - salidaBase;
           }
@@ -542,13 +542,13 @@
         grid.innerHTML = "<div style='grid-column:1/-1; color:#94a3b8; font-size:0.9rem; padding:10px; background:#0f172a; border-radius:10px;'>No hay empleados registrados. El Admin Principal debe darlos de alta en el botón <b>Admin</b>.</div>";
         return;
       }
-      grid.innerHTML = empleados.map((emp, idx) => `
-        <div class="perfil-card ${empleadoActivo && empleadoActivo.id === emp.id ? 'activo' : ''}" onclick="seleccionarEmpleado(${idx})">
-          <img src="${emp.fotoBase || ''}" alt="Perfil">
-          <div class="perfil-nom">${emp.nombre}</div>
-          <div class="perfil-hor">${textoPerfil(emp.horario)}</div>
-        </div>
-      `).join("");
+      grid.innerHTML = empleados.map((emp, idx) =>
+        '<div class="perfil-card ' + (empleadoActivo && empleadoActivo.id === emp.id ? 'activo' : '') + '" onclick="seleccionarEmpleado(' + idx + ')">' +
+          '<img src="' + (emp.fotoBase || '') + '" alt="Perfil">' +
+          '<div class="perfil-nom">' + emp.nombre + '</div>' +
+          '<div class="perfil-hor">' + textoPerfil(emp.horario) + '</div>' +
+        '</div>'
+      ).join("");
     }
 
     function seleccionarEmpleado(idx) {
@@ -707,7 +707,6 @@
       let msg = "✅ " + tipo + " registrada: " + emp.nombre + "\nEstado: " + estatus;
       if (motivo) msg += "\nMotivo: " + motivo;
       if (guardia) msg += "\nGuardia: " + guardia;
-      if (minsExtra > 0) msg += "\nTiempo Extra: +" + formatearMinutos(minsExtra);
       if (minsAdeudo > 0) msg += "\nTiempo a Deber: " + formatearMinutos(minsAdeudo);
       alert(msg);
     }
@@ -729,12 +728,11 @@
         const bTipo = '<span class="badge ' + (r.tipo === 'ENTRADA' ? 'b-in' : 'b-out') + '">' + r.tipo + '</span>';
         const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
         const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
-        const bExt = r.minsExtra > 0 ? '<span class="badge b-te">+' + formatearMinutos(r.minsExtra) + ' TE</span>' : '';
         const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">Debe: ' + formatearMinutos(r.minsAdeudo) + '</span>' : '';
         return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
           '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
           '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
-          '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bExt + bDeb + '</div></div></div>';
+          '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bDeb + '</div></div></div>';
       }).join("");
     }
 
@@ -745,7 +743,7 @@
 
       empleados.forEach(e => {
         resumenMap[e.nombre] = {
-          empleado: e.nombre, perfil: textoPerfil(e.horario), esProd: esPerfilProduccion(e.horario),
+          empleado: e.nombre, perfil: textoPerfil(e.horario), esCedis: !esPerfilProduccion(e.horario),
           adeudoMins: 0, extraMins: 0, hizoGuardia: false, retardos: 0, salidasAnt: 0, salidasNoAut: 0
         };
       });
@@ -753,7 +751,7 @@
       datos.forEach(r => {
         if (!resumenMap[r.nombre]) {
           resumenMap[r.nombre] = {
-            empleado: r.nombre, perfil: r.perfilHorario || "Producción", esProd: (r.perfilHorario || "").includes("Producción"),
+            empleado: r.nombre, perfil: r.perfilHorario || "Cedis", esCedis: !(r.perfilHorario || "").includes("Producción"),
             adeudoMins: 0, extraMins: 0, hizoGuardia: false, retardos: 0, salidasAnt: 0, salidasNoAut: 0
           };
         }
@@ -775,7 +773,8 @@
           empleado: x.empleado,
           perfil: x.perfil,
           tiempoADeber: formatearMinutos(x.adeudoMins),
-          guardiasOTE: x.esProd ? (x.hizoGuardia ? "SÍ" : "NO") : (x.extraMins > 0 ? formatearMinutos(x.extraMins) + " TE" : "0 min"),
+          guardia: x.esCedis ? (x.hizoGuardia ? "SÍ" : "NO") : "—",
+          tiempoExtraAFavor: !x.esCedis ? (x.extraMins > 0 ? formatearMinutos(x.extraMins) + " TE" : "0 min") : "—",
           incidencias: inc.length ? inc.join(", ") : "Ninguna"
         };
       });
@@ -832,8 +831,10 @@
 
       const rep = construirReporteEstructurado();
       document.getElementById("tablaResumenAdmin").innerHTML = rep.resumenPorEmpleado.length ?
-        '<table class="rep-tbl"><thead><tr><th>Empleado</th><th>Perfil</th><th>Tiempo a Deber</th><th>Guardias / TE</th><th>Incidencias</th></tr></thead><tbody>' +
-        rep.resumenPorEmpleado.map(r => '<tr><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td>' + r.tiempoADeber + '</td><td><b>' + r.guardiasOTE + '</b></td><td>' + r.incidencias + '</td></tr>').join("") +
+        '<table class="rep-tbl"><thead><tr><th>Empleado</th><th>Perfil</th><th>Tiempo a Deber</th><th>Guardia</th><th>Incidencias</th></tr></thead><tbody>' +
+        rep.resumenPorEmpleado.map(r =>
+          '<tr><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td>' + r.tiempoADeber + '</td><td><b>' + r.guardia + '</b></td><td>' + r.incidencias + '</td></tr>'
+        ).join("") +
         '</tbody></table>' : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin datos acumulados.</p>";
 
       const datos = obtenerLista("reg_db");
