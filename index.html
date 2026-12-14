@@ -35,6 +35,7 @@
     .btn-in { background: #16a34a; }
     .btn-out { background: #dc2626; }
     .btn-add { background: #2563eb; width: 100%; padding: 13px; font-size: 0.98rem; margin-bottom: 14px; }
+    .btn-sec { background: #0284c7; width: 100%; padding: 12px; font-size: 0.92rem; margin-bottom: 8px; }
     .btn-flip { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 10px; width: 100%; }
     .btn-wa { background: #25d366; color: #052e16; width: 100%; margin-bottom: 10px; }
     .btn-del { background: #475569; width: 100%; }
@@ -64,9 +65,9 @@
     .seleccionado-box { background: #052e16; border: 1.5px solid #22c55e; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 700; color: #86efac; font-size: 0.92rem; }
     .sec-admin { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #334155; }
     .rol-tag { display: inline-block; background: #1e3a8a; color: #93c5fd; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; }
-    table.rep-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-bottom: 10px; }
-    table.rep-tbl th, table.rep-tbl td { border: 1px solid #334155; padding: 6px 8px; text-align: left; }
-    table.rep-tbl th { background: #1e293b; color: #38bdf8; }
+    table.rep-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 6px; }
+    table.rep-tbl th, table.rep-tbl td { border: 1px solid #334155; padding: 7px 8px; text-align: left; }
+    table.rep-tbl th { background: #0f172a; color: #38bdf8; }
 
     @media (orientation: landscape) and (min-width: 680px) {
       body { max-width: 1100px; margin: 0 auto; padding: 12px 18px; }
@@ -108,6 +109,14 @@
       <button type="button" id="btnIn" class="btn btn-in" onclick="intentarRegistro('ENTRADA')">ENTRADA</button>
       <button type="button" id="btnOut" class="btn btn-out" onclick="intentarRegistro('SALIDA')">SALIDA</button>
     </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <h3 style="margin:0; color:#38bdf8;">📊 Resumen Acumulado del Mes</h3>
+      <span id="etiquetaPeriodoMes" style="font-size:0.78rem; color:#94a3b8; font-weight:600;"></span>
+    </div>
+    <div id="tablaResumenPrincipal"></div>
   </div>
 
   <div class="card">
@@ -153,17 +162,25 @@
             <option value="PRODUCCION">Producción (08:30-18:30 | TE abierto <8:30 y >18:30)</option>
           </select>
           <button type="button" id="btnGuardarEmp" class="btn btn-add" onclick="agregarEmpleadoAdmin()">📸 Escanear Rostro y Guardar Empleado</button>
-          <h4 style="margin:8px 0; color:#cbd5e1;">Empleados activos (<span id="totalEmp">0</span>)</h4>
+          <button type="button" class="btn btn-sec" onclick="exportarPlantillaEmpleados()">📤 Exportar Plantilla para GitHub (empleados.json)</button>
+          <h4 style="margin:10px 0 8px; color:#cbd5e1;">Empleados activos (<span id="totalEmp">0</span>)</h4>
           <div id="listaEmpleadosAdmin"></div>
+        </div>
+
+        <div class="sec-admin">
+          <h4 style="margin:0 0 8px; color:#38bdf8;">🛡️ Respaldo y Recuperación ante Fallas</h4>
+          <button type="button" class="btn btn-sec" onclick="descargarRespaldoTotal()">💾 Descargar Respaldo Completo (.enc)</button>
+          <button type="button" class="btn btn-flip" onclick="document.getElementById('inputRestaurar').click()">📂 Restaurar Respaldo Completo (.enc)</button>
+          <input type="file" id="inputRestaurar" accept=".enc,.txt,.json" style="display:none;" onchange="restaurarRespaldoTotal(event)">
         </div>
       </div>
 
-      <div class="sec-admin" style="overflow-x:auto;">
-        <h4 style="margin:0 0 8px; color:#38bdf8;">📊 Resumen Acumulado por Empleado</h4>
-        <div id="tablaResumenAdmin"></div>
+      <div class="sec-admin">
+        <h4 style="margin:0 0 6px; color:#38bdf8;">🗓️ Cierres Mensuales Automáticos (Fin de mes 23:00 hrs)</h4>
+        <div id="infoCortesMensuales" style="font-size:0.83rem; color:#cbd5e1;"></div>
       </div>
 
-      <button type="button" class="btn btn-wa" onclick="exportarWhatsApp()">📥 Descargar y Enviar Reporte (.enc)</button>
+      <button type="button" class="btn btn-wa" onclick="exportarWhatsApp()">📥 Descargar y Enviar Reporte Completo (.enc)</button>
       <button type="button" id="btnBorrarHistorial" class="btn btn-del" onclick="borrarTodo()">Borrar historial de asistencias</button>
       <h4 style="margin:16px 0 8px;">Historial visual en tablet (<span id="totalReg">0</span>)</h4>
       <div id="listaAdmin"></div>
@@ -196,6 +213,68 @@
       }
     }
 
+    async function cifrarObjeto(obj) {
+      const enc = new TextEncoder();
+      const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, new Array("deriveKey"));
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, new Array("encrypt"));
+      const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj, null, 2)));
+      return JSON.stringify({
+        salt: btoa(String.fromCharCode(...salt)),
+        iv: btoa(String.fromCharCode(...iv)),
+        data: btoa(String.fromCharCode(...new Uint8Array(cif)))
+      });
+    }
+
+    async function descifrarPaquete(textoJson) {
+      const paq = JSON.parse(textoJson);
+      const salt = Uint8Array.from(atob(paq.salt), c => c.charCodeAt(0));
+      const iv = Uint8Array.from(atob(paq.iv), c => c.charCodeAt(0));
+      const data = Uint8Array.from(atob(paq.data), c => c.charCodeAt(0));
+      const enc = new TextEncoder();
+      const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, new Array("deriveKey"));
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, new Array("decrypt"));
+      const plano = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+      return JSON.parse(new TextDecoder().decode(plano));
+    }
+
+    async function sincronizarEmpleadosDesdeRepo() {
+      try {
+        const resp = await fetch("./empleados.json?v=" + Date.now());
+        if (!resp.ok) return;
+        const texto = await resp.text();
+        if (!texto || !texto.trim()) return;
+        const listaRemota = texto.includes('"salt"') ? await descifrarPaquete(texto) : JSON.parse(texto);
+        if (Array.isArray(listaRemota) && listaRemota.length > 0) {
+          const locales = obtenerLista("empleados_db");
+          if (!locales.length) {
+            localStorage.setItem("empleados_db", JSON.stringify(listaRemota));
+            cargarPerfiles();
+            renderizar();
+          }
+        }
+      } catch (e) {}
+    }
+    function obtenerClavePeriodoOperativo(fechaObj) {
+      const y = fechaObj.getFullYear();
+      const m = fechaObj.getMonth();
+      const ultimoDiaMes = new Date(y, m + 1, 0).getDate();
+      if (fechaObj.getDate() === ultimoDiaMes && fechaObj.getHours() >= 23) {
+        const sig = new Date(y, m + 1, 1);
+        return sig.getFullYear() + "-" + String(sig.getMonth() + 1).padStart(2, "0");
+      }
+      return y + "-" + String(m + 1).padStart(2, "0");
+    }
+
+    function nombreMesTexto(claveMes) {
+      const partes = claveMes.split("-");
+      const meses = new Array("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre");
+      const y = parseInt(partes[0], 10);
+      const mIdx = parseInt(partes[1], 10) - 1;
+      const ultDia = new Date(y, mIdx + 1, 0).getDate();
+      return (meses[mIdx] || partes[1]) + " " + y + " (1 al " + ultDia + ")";
+    }
+
     function aplicarTemaTemporada() {
       const mes = new Date().getMonth();
       const titulo = document.getElementById("tituloApp");
@@ -221,6 +300,7 @@
         weekday: "long", year: "numeric", month: "short", day: "numeric",
         hour: "2-digit", minute: "2-digit", second: "2-digit"
       });
+      verificarCierreMensualAutomatico();
     }, 1000);
 
     async function encenderCamara(modo = "user", elementoVideo = video) {
@@ -270,11 +350,11 @@
           intentos++;
         }
         if (typeof faceapi === "undefined") throw new Error("No se encontró face-api.js en el repositorio.");
-        await Promise.all([
+        await Promise.all(new Array(
           faceapi.nets.tinyFaceDetector.loadFromUri(MODELOS_IA_URL),
           faceapi.nets.faceLandmark68Net.loadFromUri(MODELOS_IA_URL),
           faceapi.nets.faceRecognitionNet.loadFromUri(MODELOS_IA_URL)
-        ]);
+        ));
         modelosListos = true;
         estado.textContent = "✅ Reconocimiento Facial Automático activo";
         estado.style.color = "#4ade80";
@@ -566,6 +646,7 @@
       if (!empleados.length) return alert("No hay empleados registrados en el sistema.");
 
       const ahora = new Date();
+      verificarCierreMensualAutomatico();
       const salidaBase = 18 * 60 + 30;
       const minsAhora = ahora.getHours() * 60 + ahora.getMinutes();
 
@@ -636,7 +717,7 @@
       }
 
       if (evalReg.estatus === "RETARDO") {
-        mostrarAlertaVisual("ambar", "<strong>⚠️ RETARDO REGISTRADO (08:46 - 09:00)</strong><br>Empleado: " + empleadoReconocido.nombre + " — Debe: " + formatearMinutos(evalReg.minsAdeudo));
+        mostrarAlertaVisual("ambar", "<strong>⚠️ RETARDO REGISTRADO (08:46 - 09:00)</strong><br>Empleado: " + empleadoReconocido.nombre + " — Acumulado hoy: +" + formatearMinutos(evalReg.minsAdeudo));
       }
       guardarRegistroFinal(empleadoReconocido, tipo, ahora, fotoActual, evalReg.estatus, "", evalReg.minsExtra, evalReg.minsAdeudo, evalReg.guardia);
     }
@@ -690,8 +771,10 @@
     }
 
     function guardarRegistroFinal(emp, tipo, ahora, fotoActual, estatus, motivo, minsExtra, minsAdeudo, guardia) {
+      const clavePeriodo = obtenerClavePeriodoOperativo(ahora);
       const registro = {
-        id: Date.now(), nombre: emp.nombre, perfilCodigo: emp.horario, perfilHorario: textoPerfil(emp.horario),
+        id: Date.now(), mesClave: clavePeriodo,
+        nombre: emp.nombre, perfilCodigo: emp.horario, perfilHorario: textoPerfil(emp.horario),
         tipo, estatus, motivo: motivo || "", minsExtra: minsExtra || 0, minsAdeudo: minsAdeudo || 0,
         guardia: guardia || "", fecha: ahora.toLocaleDateString("es-MX"),
         hora: ahora.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), foto: fotoActual
@@ -699,6 +782,11 @@
       const datos = obtenerLista("reg_db");
       datos.unshift(registro);
       localStorage.setItem("reg_db", JSON.stringify(datos));
+
+      const totalAcumuladoEmp = datos
+        .filter(r => r.nombre === emp.nombre && (r.mesClave || clavePeriodo) === clavePeriodo)
+        .reduce((acc, r) => acc + (r.minsAdeudo || 0), 0);
+
       empleadoActivo = null;
       document.getElementById("bannerSeleccion").style.display = "none";
       cargarPerfiles();
@@ -707,48 +795,23 @@
       let msg = "✅ " + tipo + " registrada: " + emp.nombre + "\nEstado: " + estatus;
       if (motivo) msg += "\nMotivo: " + motivo;
       if (guardia) msg += "\nGuardia: " + guardia;
-      if (minsAdeudo > 0) msg += "\nTiempo a Deber: " + formatearMinutos(minsAdeudo);
+      msg += "\n⏱️ Tu tiempo acumulado por retraso o permisos (este mes): " + formatearMinutos(totalAcumuladoEmp);
       alert(msg);
     }
-    function badgeEstatus(est) {
-      if (!est) return "";
-      if (est.includes("TOLERANCIA")) return '<span class="badge b-tol">' + est + '</span>';
-      if (est.includes("RETARDO")) return '<span class="badge b-ret">' + est + '</span>';
-      if (est.includes("AUTORIZADA") || est.includes("RETORNO") || est.includes("ANTICIPADA") || est.includes("NO AUTORIZADA")) return '<span class="badge b-falta">' + est + '</span>';
-      return '<span class="badge b-in">' + est + '</span>';
-    }
-
-    function renderizar() {
-      const datos = obtenerLista("reg_db");
-      if (!datos.length) {
-        document.getElementById("lista").innerHTML = "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
-        return;
-      }
-      document.getElementById("lista").innerHTML = datos.slice(0, 10).map(r => {
-        const bTipo = '<span class="badge ' + (r.tipo === 'ENTRADA' ? 'b-in' : 'b-out') + '">' + r.tipo + '</span>';
-        const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
-        const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
-        const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">Debe: ' + formatearMinutos(r.minsAdeudo) + '</span>' : '';
-        return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
-          '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
-          '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
-          '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bDeb + '</div></div></div>';
-      }).join("");
-    }
-
-    function construirReporteEstructurado() {
-      const datos = obtenerLista("reg_db");
+    function generarResumenDeRegistros(listaRegistros, incluirEmpleadosSinMov) {
       const empleados = obtenerLista("empleados_db");
       const resumenMap = {};
 
-      empleados.forEach(e => {
-        resumenMap[e.nombre] = {
-          empleado: e.nombre, perfil: textoPerfil(e.horario), esCedis: !esPerfilProduccion(e.horario),
-          adeudoMins: 0, extraMins: 0, hizoGuardia: false, retardos: 0, salidasAnt: 0, salidasNoAut: 0
-        };
-      });
+      if (incluirEmpleadosSinMov) {
+        empleados.forEach(e => {
+          resumenMap[e.nombre] = {
+            empleado: e.nombre, perfil: textoPerfil(e.horario), esCedis: !esPerfilProduccion(e.horario),
+            adeudoMins: 0, extraMins: 0, hizoGuardia: false, retardos: 0, salidasAnt: 0, salidasNoAut: 0
+          };
+        });
+      }
 
-      datos.forEach(r => {
+      listaRegistros.forEach(r => {
         if (!resumenMap[r.nombre]) {
           resumenMap[r.nombre] = {
             empleado: r.nombre, perfil: r.perfilHorario || "Cedis", esCedis: !(r.perfilHorario || "").includes("Producción"),
@@ -764,7 +827,9 @@
         if ((r.estatus || "").includes("NO AUTORIZADA")) item.salidasNoAut++;
       });
 
-      const resumenTabla = Object.values(resumenMap).map(x => {
+      const listaOrdenada = Object.values(resumenMap).sort((a, b) => b.adeudoMins - a.adeudoMins);
+
+      return listaOrdenada.map(x => {
         const inc = new Array();
         if (x.retardos) inc.push(x.retardos + " Retardo(s)");
         if (x.salidasAnt) inc.push(x.salidasAnt + " Salida Ant.");
@@ -772,24 +837,96 @@
         return {
           empleado: x.empleado,
           perfil: x.perfil,
-          tiempoADeber: formatearMinutos(x.adeudoMins),
+          tiempoAcumuladoRetrasoOPermisos: formatearMinutos(x.adeudoMins),
           guardia: x.esCedis ? (x.hizoGuardia ? "SÍ" : "NO") : "—",
           tiempoExtraAFavor: !x.esCedis ? (x.extraMins > 0 ? formatearMinutos(x.extraMins) + " TE" : "0 min") : "—",
           incidencias: inc.length ? inc.join(", ") : "Ninguna"
         };
       });
+    }
+
+    function verificarCierreMensualAutomatico() {
+      const periodoActual = obtenerClavePeriodoOperativo(new Date());
+      const periodoGuardado = localStorage.getItem("periodo_activo_mes");
+      if (!periodoGuardado) {
+        localStorage.setItem("periodo_activo_mes", periodoActual);
+        return;
+      }
+      if (periodoGuardado !== periodoActual) {
+        const datos = obtenerLista("reg_db");
+        const regsMesAnterior = datos.filter(r => (r.mesClave || periodoGuardado) === periodoGuardado);
+        const cortes = obtenerLista("cortes_mensuales_db");
+
+        if (!cortes.some(c => c.periodoClave === periodoGuardado)) {
+          cortes.unshift({
+            periodoClave: periodoGuardado,
+            periodoNombre: nombreMesTexto(periodoGuardado) + " — Cierre 23:00 hrs",
+            fechaGeneracionCierre: new Date().toLocaleString("es-MX"),
+            resumenMensual: generarResumenDeRegistros(regsMesAnterior, true)
+          });
+          localStorage.setItem("cortes_mensuales_db", JSON.stringify(cortes));
+        }
+        localStorage.setItem("periodo_activo_mes", periodoActual);
+        renderizar();
+      }
+    }
+
+    function badgeEstatus(est) {
+      if (!est) return "";
+      if (est.includes("TOLERANCIA")) return '<span class="badge b-tol">' + est + '</span>';
+      if (est.includes("RETARDO")) return '<span class="badge b-ret">' + est + '</span>';
+      if (est.includes("AUTORIZADA") || est.includes("RETORNO") || est.includes("ANTICIPADA") || est.includes("NO AUTORIZADA")) return '<span class="badge b-falta">' + est + '</span>';
+      return '<span class="badge b-in">' + est + '</span>';
+    }
+
+    function renderizar() {
+      const periodoActual = obtenerClavePeriodoOperativo(new Date());
+      document.getElementById("etiquetaPeriodoMes").textContent = nombreMesTexto(periodoActual);
+      const datos = obtenerLista("reg_db");
+      const datosMesActual = datos.filter(r => (r.mesClave || periodoActual) === periodoActual);
+
+      const resumenMes = generarResumenDeRegistros(datosMesActual, true);
+      document.getElementById("tablaResumenPrincipal").innerHTML = resumenMes.length ?
+        '<table class="rep-tbl"><thead><tr><th>#</th><th>Empleado</th><th>Perfil</th><th>Tiempo acumulado por retraso o permisos</th><th>Guardia</th><th>Incidencias</th></tr></thead><tbody>' +
+        resumenMes.map((r, i) =>
+          '<tr><td>' + (i + 1) + '</td><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td><b style="color:#fca5a5;">' + r.tiempoAcumuladoRetrasoOPermisos + '</b></td><td><b>' + r.guardia + '</b></td><td>' + r.incidencias + '</td></tr>'
+        ).join("") +
+        '</tbody></table>' : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados activos.</p>";
+
+      if (!datos.length) {
+        document.getElementById("lista").innerHTML = "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
+        return;
+      }
+      document.getElementById("lista").innerHTML = datos.slice(0, 10).map(r => {
+        const bTipo = '<span class="badge ' + (r.tipo === 'ENTRADA' ? 'b-in' : 'b-out') + '">' + r.tipo + '</span>';
+        const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
+        const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
+        const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">+' + formatearMinutos(r.minsAdeudo) + ' acum.</span>' : '';
+        return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
+          '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
+          '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
+          '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bDeb + '</div></div></div>';
+      }).join("");
+    }
+
+    function construirReporteEstructurado() {
+      const periodoActual = obtenerClavePeriodoOperativo(new Date());
+      const datos = obtenerLista("reg_db");
+      const datosMesActual = datos.filter(r => (r.mesClave || periodoActual) === periodoActual);
+      const resumenTabla = generarResumenDeRegistros(datosMesActual, true);
+      const cortesMensuales = obtenerLista("cortes_mensuales_db");
 
       const porFecha = {};
       datos.slice().reverse().forEach(r => {
         if (!porFecha[r.fecha]) porFecha[r.fecha] = { Entrada: new Array(), Salida: new Array() };
         if (r.tipo === "ENTRADA") {
           const teTxt = r.minsExtra > 0 ? " | +" + formatearMinutos(r.minsExtra) + " TE" : "";
-          const debeTxt = r.minsAdeudo > 0 ? " | Debe: " + formatearMinutos(r.minsAdeudo) : "";
+          const debeTxt = r.minsAdeudo > 0 ? " | Acum: " + formatearMinutos(r.minsAdeudo) : "";
           porFecha[r.fecha].Entrada.push(r.hora + " (" + r.estatus + ") " + r.nombre + teTxt + debeTxt);
         } else if (r.tipo === "SALIDA") {
           const motTxt = r.motivo ? " - " + r.motivo : "";
           const guaTxt = r.guardia ? " | Guardia: " + r.guardia : (r.minsExtra > 0 ? " | +" + formatearMinutos(r.minsExtra) + " TE" : "");
-          const debeTxt = r.minsAdeudo > 0 ? " | Debe: " + formatearMinutos(r.minsAdeudo) : "";
+          const debeTxt = r.minsAdeudo > 0 ? " | Acum: " + formatearMinutos(r.minsAdeudo) : "";
           porFecha[r.fecha].Salida.push(r.hora + " (" + r.estatus + motTxt + ")" + guaTxt + debeTxt + " " + r.nombre);
         }
       });
@@ -800,7 +937,13 @@
         Salida: porFecha[fecha].Salida
       }));
 
-      return { fechaGeneracion: new Date().toLocaleString("es-MX"), resumenPorEmpleado: resumenTabla, desglosePorFecha: desglosePorFecha };
+      return {
+        fechaGeneracion: new Date().toLocaleString("es-MX"),
+        periodoEnCurso: nombreMesTexto(periodoActual),
+        resumenMesEnCurso: resumenTabla,
+        reportesMensualesCerrados23hrs: cortesMensuales,
+        desglosePorFecha: desglosePorFecha
+      };
     }
     async function abrirAdmin() {
       const pin = prompt("Ingresa el PIN de Administrador:");
@@ -829,13 +972,10 @@
         ).join("") : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados dados de alta.</p>";
       }
 
-      const rep = construirReporteEstructurado();
-      document.getElementById("tablaResumenAdmin").innerHTML = rep.resumenPorEmpleado.length ?
-        '<table class="rep-tbl"><thead><tr><th>Empleado</th><th>Perfil</th><th>Tiempo a Deber</th><th>Guardia</th><th>Incidencias</th></tr></thead><tbody>' +
-        rep.resumenPorEmpleado.map(r =>
-          '<tr><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td>' + r.tiempoADeber + '</td><td><b>' + r.guardia + '</b></td><td>' + r.incidencias + '</td></tr>'
-        ).join("") +
-        '</tbody></table>' : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin datos acumulados.</p>";
+      const cortes = obtenerLista("cortes_mensuales_db");
+      document.getElementById("infoCortesMensuales").innerHTML = cortes.length ?
+        "Meses cerrados guardados para incluir en el reporte: <b>" + cortes.map(c => c.periodoNombre).join(", ") + "</b>" :
+        "Aún no se cumple el cierre de fin de mes (23:00 hrs). Se guardará automáticamente al concluir el último día del mes.";
 
       const datos = obtenerLista("reg_db");
       document.getElementById("totalReg").textContent = datos.length;
@@ -844,7 +984,7 @@
         const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
         const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
         const bExt = r.minsExtra > 0 ? '<span class="badge b-te">+' + formatearMinutos(r.minsExtra) + ' TE</span>' : '';
-        const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">Debe: ' + formatearMinutos(r.minsAdeudo) + '</span>' : '';
+        const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">Acum: ' + formatearMinutos(r.minsAdeudo) + '</span>' : '';
         return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
           '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
           '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
@@ -880,6 +1020,7 @@
       localStorage.setItem("empleados_db", JSON.stringify(empleados));
       document.getElementById("adminNombre").value = "";
       cargarPerfiles();
+      renderizar();
       renderizarAdmin();
       alert("✅ Rostro registrado y empleado guardado: " + nombre);
     }
@@ -892,6 +1033,7 @@
         localStorage.setItem("empleados_db", JSON.stringify(empleados));
         empleadoActivo = null;
         cargarPerfiles();
+        renderizar();
         renderizarAdmin();
       }
     }
@@ -902,42 +1044,90 @@
       document.getElementById("modalAdmin").classList.remove("open");
       if (eraPrincipal) await encenderCamara("user", video);
     }
+    function descargarArchivo(contenido, nombreArchivo) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(new Array(contenido), { type: "text/plain" }));
+      a.download = nombreArchivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    async function exportarPlantillaEmpleados() {
+      const empleados = obtenerLista("empleados_db");
+      if (!empleados.length) return alert("No hay empleados dados de alta para exportar.");
+      const paq = await cifrarObjeto(empleados);
+      descargarArchivo(paq, "empleados.json");
+      alert("✅ Se descargó 'empleados.json' encriptado.\nSúbelo a tu repositorio de GitHub (junto a index.html) y cualquier tablet o celular nuevo cargará automáticamente a todos tus empleados y sus rostros.");
+    }
+
+    async function descargarRespaldoTotal() {
+      const respaldo = {
+        fechaRespaldo: new Date().toLocaleString("es-MX"),
+        empleados_db: obtenerLista("empleados_db"),
+        reg_db: obtenerLista("reg_db"),
+        cortes_mensuales_db: obtenerLista("cortes_mensuales_db"),
+        periodo_activo_mes: localStorage.getItem("periodo_activo_mes") || ""
+      };
+      const paq = await cifrarObjeto(respaldo);
+      const nombre = "respaldo_total_asistencia_" + new Date().toISOString().slice(0, 10) + ".enc";
+      descargarArchivo(paq, nombre);
+      alert("✅ Respaldo completo descargado como: " + nombre + "\nGuárdalo en un lugar seguro para restaurar todo si cambias de equipo.");
+    }
+
+    async function restaurarRespaldoTotal(evento) {
+      const archivo = evento.target.files[0];
+      if (!archivo) return;
+      try {
+        const texto = await archivo.text();
+        const obj = await descifrarPaquete(texto);
+        if (!obj || !Array.isArray(obj.empleados_db)) throw new Error("El archivo no es un respaldo válido.");
+        if (!confirm("¿Restaurar este respaldo del " + (obj.fechaRespaldo || "archivo") + "? Se cargarán " + obj.empleados_db.length + " empleados y " + (obj.reg_db ? obj.reg_db.length : 0) + " registros.")) return;
+
+        localStorage.setItem("empleados_db", JSON.stringify(obj.empleados_db));
+        localStorage.setItem("reg_db", JSON.stringify(obj.reg_db || new Array()));
+        localStorage.setItem("cortes_mensuales_db", JSON.stringify(obj.cortes_mensuales_db || new Array()));
+        if (obj.periodo_activo_mes) localStorage.setItem("periodo_activo_mes", obj.periodo_activo_mes);
+
+        cargarPerfiles();
+        renderizar();
+        renderizarAdmin();
+        alert("✅ ¡Respaldo restaurado con éxito! Todos tus empleados, rostros e historial están listos.");
+      } catch (e) {
+        alert("❌ Error al restaurar respaldo: " + e.message);
+      }
+      evento.target.value = "";
+    }
 
     async function exportarWhatsApp() {
       try {
         const datos = obtenerLista("reg_db");
-        if (!datos.length) return alert("No hay registros para exportar.");
+        const cortes = obtenerLista("cortes_mensuales_db");
+        if (!datos.length && !cortes.length) return alert("No hay registros para exportar.");
+        verificarCierreMensualAutomatico();
         const reporteLimpio = construirReporteEstructurado();
-        const enc = new TextEncoder();
-        const km = await crypto.subtle.importKey("raw", enc.encode(CLAVE_ENCRIPTACION), { name: "PBKDF2" }, false, ["deriveKey"]);
-        const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-        const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
-        const cif = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(reporteLimpio, null, 2)));
-        const paq = JSON.stringify({ salt: btoa(String.fromCharCode(...salt)), iv: btoa(String.fromCharCode(...iv)), data: btoa(String.fromCharCode(...new Uint8Array(cif))) });
+        const paq = await cifrarObjeto(reporteLimpio);
         const nombre = "reporte_asistencia_" + new Date().toISOString().slice(0, 10) + ".enc";
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([paq], { type: "text/plain" }));
-        a.download = nombre;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        const file = new File([paq], nombre, { type: "text/plain" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Reporte Asistencia" });
+        descargarArchivo(paq, nombre);
+        const file = new File(new Array(paq), nombre, { type: "text/plain" });
+        if (navigator.canShare && navigator.canShare({ files: new Array(file) })) await navigator.share({ files: new Array(file), title: "Reporte Asistencia" });
         else alert("Archivo descargado en tu carpeta Descargas como: " + nombre);
       } catch (e) { alert("El archivo se guardó en Descargas. Puedes adjuntarlo manualmente en WhatsApp."); }
     }
 
     function borrarTodo() {
       if (rolAdminActual !== "PRINCIPAL") return;
-      if (confirm("¿Seguro que deseas borrar TODO el historial de asistencias? (Los empleados registrados se conservarán)")) {
+      if (confirm("¿Seguro que deseas borrar TODO el historial de asistencias? (Los empleados registrados y los cierres mensuales automáticos se conservarán)")) {
         localStorage.removeItem("reg_db");
         renderizar();
         renderizarAdmin();
       }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", async () => {
       aplicarTemaTemporada();
+      verificarCierreMensualAutomatico();
+      await sincronizarEmpleadosDesdeRepo();
       iniciarSistema();
       cargarPerfiles();
       renderizar();
