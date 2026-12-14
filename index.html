@@ -289,14 +289,14 @@
     let indiceNotaNav = 0;
     let musicaSilenciada = false;
 
-    const MELODIA_NAVIDAD = [
+    const MELODIA_NAVIDAD = new Array(
       { f: 659.25, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 550 },
       { f: 659.25, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 550 },
       { f: 659.25, d: 280 }, { f: 783.99, d: 280 }, { f: 523.25, d: 350 }, { f: 587.33, d: 220 }, { f: 659.25, d: 750 },
       { f: 698.46, d: 280 }, { f: 698.46, d: 280 }, { f: 698.46, d: 350 }, { f: 698.46, d: 220 },
       { f: 698.46, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 280 },
       { f: 659.25, d: 280 }, { f: 587.33, d: 280 }, { f: 587.33, d: 280 }, { f: 659.25, d: 280 }, { f: 587.33, d: 500 }, { f: 783.99, d: 650 }
-    ];
+    );
 
     function tocarSiguienteNotaNavidad() {
       if (new Date().getMonth() !== 11 || document.hidden || musicaSilenciada) {
@@ -461,7 +461,7 @@
 
     function esDiaQuincenaHabil(hoy) {
       const anio = hoy.getFullYear(), mes = hoy.getMonth();
-      const targets = [new Date(anio, mes, 1), new Date(anio, mes, 16)];
+      const targets = new Array(new Date(anio, mes, 1), new Date(anio, mes, 16));
       for (let t of targets) {
         while (esDiaInhabil(t)) { t.setDate(t.getDate() + 1); }
         if (t.getFullYear() === hoy.getFullYear() && t.getMonth() === hoy.getMonth() && t.getDate() === hoy.getDate()) return true;
@@ -627,11 +627,10 @@
         mostrarAlertaVisual("roja", "<strong>⛔ Llegada después de las 09:00 (" + empleadoReconocido.nombre + ")</strong><br>Para registrar requiere autorización de entrada por supervisor.");
         document.getElementById("tituloModalSup").textContent = "⚠️ Registro fuera de horario (09:01+)";
         document.getElementById("textoModalSup").innerHTML = "Empleado: <strong>" + empleadoReconocido.nombre + "</strong><br>El horario de entrada ha concluido (09:00).<br><strong>Para registrar requiere autorización de entrada por supervisor.</strong>";
-        document.getElementById("botonesModalSup").innerHTML = `
-          <button type="button" class="btn btn-in" onclick="resolverSupervisor('AUTORIZADA')">✅ ENTRADA AUTORIZADA (Labora)</button>
-          <button type="button" class="btn btn-out" onclick="resolverSupervisor('NO_AUTORIZADA')">⛔ ACCESO NO AUTORIZADO (Retorno)</button>
-          <button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>
-        `;
+        document.getElementById("botonesModalSup").innerHTML =
+          '<button type="button" class="btn btn-in" onclick="resolverSupervisor(\'AUTORIZADA\')">✅ ENTRADA AUTORIZADA (Labora)</button>' +
+          '<button type="button" class="btn btn-out" onclick="resolverSupervisor(\'NO_AUTORIZADA\')">⛔ ACCESO NO AUTORIZADO (Retorno)</button>' +
+          '<button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>';
         document.getElementById("modalSupervisor").classList.add("open");
         return;
       }
@@ -641,7 +640,6 @@
       }
       guardarRegistroFinal(empleadoReconocido, tipo, ahora, fotoActual, evalReg.estatus, "", evalReg.minsExtra, evalReg.minsAdeudo, evalReg.guardia);
     }
-
     function abrirModalSalidaAnticipada(emp, tipo, ahora, fotoActual, evalReg, sinRostro) {
       pendienteRegistro = { emp, tipo, ahora, fotoActual, evalReg, sinRostro };
       document.getElementById("pinSupInput").value = "";
@@ -650,10 +648,9 @@
       mostrarAlertaVisual("ambar", "<strong>⚠️ Salida anticipada antes de las 18:30 (" + emp.nombre + ")</strong><br>Se requiere autorización o reporte de supervisor.");
       document.getElementById("tituloModalSup").textContent = "⚠️ Salida Anticipada (< 18:30)";
       document.getElementById("textoModalSup").innerHTML = "Empleado: <strong>" + emp.nombre + "</strong>" + (sinRostro ? "<br><span style='color:#fca5a5;'>(Modo reporte sin rostro activo)</span>" : "");
-      document.getElementById("botonesModalSup").innerHTML = `
-        <button type="button" class="btn btn-in" onclick="resolverSupervisor('SALIDA_OK')">✅ CONFIRMAR REGISTRO DE SALIDA</button>
-        <button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>
-      `;
+      document.getElementById("botonesModalSup").innerHTML =
+        '<button type="button" class="btn btn-in" onclick="resolverSupervisor(\'SALIDA_OK\')">✅ CONFIRMAR REGISTRO DE SALIDA</button>' +
+        '<button type="button" class="btn btn-del" onclick="cerrarSupervisor()">Cancelar</button>';
       document.getElementById("modalSupervisor").classList.add("open");
     }
 
@@ -704,30 +701,41 @@
       localStorage.setItem("reg_db", JSON.stringify(datos));
       empleadoActivo = null;
       document.getElementById("bannerSeleccion").style.display = "none";
+      cargarPerfiles();
+      renderizar();
+
+      let msg = "✅ " + tipo + " registrada: " + emp.nombre + "\nEstado: " + estatus;
+      if (motivo) msg += "\nMotivo: " + motivo;
+      if (guardia) msg += "\nGuardia: " + guardia;
+      if (minsExtra > 0) msg += "\nTiempo Extra: +" + formatearMinutos(minsExtra);
+      if (minsAdeudo > 0) msg += "\nTiempo a Deber: " + formatearMinutos(minsAdeudo);
+      alert(msg);
+    }
     function badgeEstatus(est) {
       if (!est) return "";
-      if (est.includes("TOLERANCIA")) return `<span class="badge b-tol">${est}</span>`;
-      if (est.includes("RETARDO")) return `<span class="badge b-ret">${est}</span>`;
-      if (est.includes("AUTORIZADA") || est.includes("RETORNO") || est.includes("ANTICIPADA") || est.includes("NO AUTORIZADA")) return `<span class="badge b-falta">${est}</span>`;
-      return `<span class="badge b-in">${est}</span>`;
+      if (est.includes("TOLERANCIA")) return '<span class="badge b-tol">' + est + '</span>';
+      if (est.includes("RETARDO")) return '<span class="badge b-ret">' + est + '</span>';
+      if (est.includes("AUTORIZADA") || est.includes("RETORNO") || est.includes("ANTICIPADA") || est.includes("NO AUTORIZADA")) return '<span class="badge b-falta">' + est + '</span>';
+      return '<span class="badge b-in">' + est + '</span>';
     }
 
     function renderizar() {
       const datos = obtenerLista("reg_db");
-      document.getElementById("lista").innerHTML = datos.slice(0, 10).map(r => `
-        <div class="item"><img src="${r.foto || ''}" alt="Foto"><div>
-          <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(${r.perfilHorario || ''})</span></div>
-          <div style="font-size:0.83rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
-          <div>
-            <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
-            ${badgeEstatus(r.estatus)}
-            ${r.motivo ? `<span class="badge b-ret">${r.motivo}</span>` : ''}
-            ${r.guardia ? `<span class="badge b-te">Guardia: ${r.guardia}</span>` : ''}
-            ${r.minsExtra > 0 ? `<span class="badge b-te">+${formatearMinutos(r.minsExtra)} TE</span>` : ''}
-            ${r.minsAdeudo > 0 ? `<span class="badge b-falta">Debe: ${formatearMinutos(r.minsAdeudo)}</span>` : ''}
-          </div>
-        </div></div>
-      `).join("") || "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
+      if (!datos.length) {
+        document.getElementById("lista").innerHTML = "<p style='color:#94a3b8;'>Aún no hay registros.</p>";
+        return;
+      }
+      document.getElementById("lista").innerHTML = datos.slice(0, 10).map(r => {
+        const bTipo = '<span class="badge ' + (r.tipo === 'ENTRADA' ? 'b-in' : 'b-out') + '">' + r.tipo + '</span>';
+        const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
+        const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
+        const bExt = r.minsExtra > 0 ? '<span class="badge b-te">+' + formatearMinutos(r.minsExtra) + ' TE</span>' : '';
+        const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">Debe: ' + formatearMinutos(r.minsAdeudo) + '</span>' : '';
+        return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
+          '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
+          '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
+          '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bExt + bDeb + '</div></div></div>';
+      }).join("");
     }
 
     function construirReporteEstructurado() {
@@ -760,9 +768,9 @@
 
       const resumenTabla = Object.values(resumenMap).map(x => {
         const inc = new Array();
-        if (x.retardos) inc.push(`${x.retardos} Retardo(s)`);
-        if (x.salidasAnt) inc.push(`${x.salidasAnt} Salida Ant.`);
-        if (x.salidasNoAut) inc.push(`${x.salidasNoAut} Salida No Aut.`);
+        if (x.retardos) inc.push(x.retardos + " Retardo(s)");
+        if (x.salidasAnt) inc.push(x.salidasAnt + " Salida Ant.");
+        if (x.salidasNoAut) inc.push(x.salidasNoAut + " Salida No Aut.");
         return {
           empleado: x.empleado,
           perfil: x.perfil,
@@ -773,27 +781,27 @@
       });
 
       const porFecha = {};
-      [...datos].reverse().forEach(r => {
+      datos.slice().reverse().forEach(r => {
         if (!porFecha[r.fecha]) porFecha[r.fecha] = { Entrada: new Array(), Salida: new Array() };
         if (r.tipo === "ENTRADA") {
-          const teTxt = r.minsExtra > 0 ? ` | +${formatearMinutos(r.minsExtra)} TE` : "";
-          const debeTxt = r.minsAdeudo > 0 ? ` | Debe: ${formatearMinutos(r.minsAdeudo)}` : "";
-          porFecha[r.fecha].Entrada.push(`${r.hora} (${r.estatus}) ${r.nombre}${teTxt}${debeTxt}`);
+          const teTxt = r.minsExtra > 0 ? " | +" + formatearMinutos(r.minsExtra) + " TE" : "";
+          const debeTxt = r.minsAdeudo > 0 ? " | Debe: " + formatearMinutos(r.minsAdeudo) : "";
+          porFecha[r.fecha].Entrada.push(r.hora + " (" + r.estatus + ") " + r.nombre + teTxt + debeTxt);
         } else if (r.tipo === "SALIDA") {
-          const motTxt = r.motivo ? ` - ${r.motivo}` : "";
-          const guaTxt = r.guardia ? ` | Guardia: ${r.guardia}` : (r.minsExtra > 0 ? ` | +${formatearMinutos(r.minsExtra)} TE` : "");
-          const debeTxt = r.minsAdeudo > 0 ? ` | Debe: ${formatearMinutos(r.minsAdeudo)}` : "";
-          porFecha[r.fecha].Salida.push(`${r.hora} (${r.estatus}${motTxt})${guaTxt}${debeTxt} ${r.nombre}`);
+          const motTxt = r.motivo ? " - " + r.motivo : "";
+          const guaTxt = r.guardia ? " | Guardia: " + r.guardia : (r.minsExtra > 0 ? " | +" + formatearMinutos(r.minsExtra) + " TE" : "");
+          const debeTxt = r.minsAdeudo > 0 ? " | Debe: " + formatearMinutos(r.minsAdeudo) : "";
+          porFecha[r.fecha].Salida.push(r.hora + " (" + r.estatus + motTxt + ")" + guaTxt + debeTxt + " " + r.nombre);
         }
       });
 
       const desglosePorFecha = Object.keys(porFecha).reverse().map(fecha => ({
-        fecha,
+        fecha: fecha,
         Entrada: porFecha[fecha].Entrada,
         Salida: porFecha[fecha].Salida
       }));
 
-      return { fechaGeneracion: new Date().toLocaleString("es-MX"), resumenPorEmpleado: resumenTabla, desglosePorFecha };
+      return { fechaGeneracion: new Date().toLocaleString("es-MX"), resumenPorEmpleado: resumenTabla, desglosePorFecha: desglosePorFecha };
     }
     async function abrirAdmin() {
       const pin = prompt("Ingresa el PIN de Administrador:");
@@ -815,39 +823,32 @@
       if (rolAdminActual === "PRINCIPAL") {
         const empleados = obtenerLista("empleados_db");
         document.getElementById("totalEmp").textContent = empleados.length;
-        document.getElementById("listaEmpleadosAdmin").innerHTML = empleados.map((e, i) => `
-          <div class="item" style="padding:8px;"><img src="${e.fotoBase || ''}" style="width:42px; height:42px;">
-          <div style="font-size:0.85rem;"><strong>${e.nombre}</strong><br><span style="color:#38bdf8; font-size:0.76rem;">${textoPerfil(e.horario)}</span></div>
-          <button type="button" class="btn-mini-del" onclick="eliminarEmpleado(${i})">Eliminar</button></div>
-        `).join("") || "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados dados de alta.</p>";
+        document.getElementById("listaEmpleadosAdmin").innerHTML = empleados.length ? empleados.map((e, i) =>
+          '<div class="item" style="padding:8px;"><img src="' + (e.fotoBase || '') + '" style="width:42px; height:42px;">' +
+          '<div style="font-size:0.85rem;"><strong>' + e.nombre + '</strong><br><span style="color:#38bdf8; font-size:0.76rem;">' + textoPerfil(e.horario) + '</span></div>' +
+          '<button type="button" class="btn-mini-del" onclick="eliminarEmpleado(' + i + ')">Eliminar</button></div>'
+        ).join("") : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados dados de alta.</p>";
       }
 
       const rep = construirReporteEstructurado();
-      document.getElementById("tablaResumenAdmin").innerHTML = rep.resumenPorEmpleado.length ? `
-        <table class="rep-tbl">
-          <thead><tr><th>Empleado</th><th>Perfil</th><th>Tiempo a Deber</th><th>Guardias / TE</th><th>Incidencias</th></tr></thead>
-          <tbody>
-            ${rep.resumenPorEmpleado.map(r => `<tr><td><b>${r.empleado}</b></td><td>${r.perfil}</td><td>${r.tiempoADeber}</td><td><b>${r.guardiasOTE}</b></td><td>${r.incidencias}</td></tr>`).join("")}
-          </tbody>
-        </table>
-      ` : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin datos acumulados.</p>";
+      document.getElementById("tablaResumenAdmin").innerHTML = rep.resumenPorEmpleado.length ?
+        '<table class="rep-tbl"><thead><tr><th>Empleado</th><th>Perfil</th><th>Tiempo a Deber</th><th>Guardias / TE</th><th>Incidencias</th></tr></thead><tbody>' +
+        rep.resumenPorEmpleado.map(r => '<tr><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td>' + r.tiempoADeber + '</td><td><b>' + r.guardiasOTE + '</b></td><td>' + r.incidencias + '</td></tr>').join("") +
+        '</tbody></table>' : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin datos acumulados.</p>";
 
       const datos = obtenerLista("reg_db");
       document.getElementById("totalReg").textContent = datos.length;
-      document.getElementById("listaAdmin").innerHTML = datos.map(r => `
-        <div class="item"><img src="${r.foto || ''}" alt="Foto"><div>
-          <div style="font-weight:700;">${r.nombre} <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(${r.perfilHorario || ''})</span></div>
-          <div style="font-size:0.83rem; color:#94a3b8;">${r.fecha} - ${r.hora}</div>
-          <div>
-            <span class="badge ${r.tipo === 'ENTRADA' ? 'b-in' : 'b-out'}">${r.tipo}</span>
-            ${badgeEstatus(r.estatus)}
-            ${r.motivo ? `<span class="badge b-ret">${r.motivo}</span>` : ''}
-            ${r.guardia ? `<span class="badge b-te">Guardia: ${r.guardia}</span>` : ''}
-            ${r.minsExtra > 0 ? `<span class="badge b-te">+${formatearMinutos(r.minsExtra)} TE</span>` : ''}
-            ${r.minsAdeudo > 0 ? `<span class="badge b-falta">Debe: ${formatearMinutos(r.minsAdeudo)}</span>` : ''}
-          </div>
-        </div></div>
-      `).join("") || "<p style='color:#94a3b8;'>Sin registros.</p>";
+      document.getElementById("listaAdmin").innerHTML = datos.length ? datos.map(r => {
+        const bTipo = '<span class="badge ' + (r.tipo === 'ENTRADA' ? 'b-in' : 'b-out') + '">' + r.tipo + '</span>';
+        const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
+        const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
+        const bExt = r.minsExtra > 0 ? '<span class="badge b-te">+' + formatearMinutos(r.minsExtra) + ' TE</span>' : '';
+        const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">Debe: ' + formatearMinutos(r.minsAdeudo) + '</span>' : '';
+        return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
+          '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
+          '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
+          '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bExt + bDeb + '</div></div></div>';
+      }).join("") : "<p style='color:#94a3b8;'>Sin registros.</p>";
     }
 
     async function agregarEmpleadoAdmin() {
