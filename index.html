@@ -190,9 +190,9 @@
     function obtenerLista(clave) {
       try {
         const val = JSON.parse(localStorage.getItem(clave));
-        return Array.isArray(val) ? val : [];
+        return Array.isArray(val) ? val : new Array();
       } catch (e) {
-        return [];
+        return new Array();
       }
     }
 
@@ -704,7 +704,7 @@
       localStorage.setItem("reg_db", JSON.stringify(datos));
       empleadoActivo = null;
       document.getElementById("bannerSeleccion").style.display = "none";
-function badgeEstatus(est) {
+    function badgeEstatus(est) {
       if (!est) return "";
       if (est.includes("TOLERANCIA")) return `<span class="badge b-tol">${est}</span>`;
       if (est.includes("RETARDO")) return `<span class="badge b-ret">${est}</span>`;
@@ -759,7 +759,7 @@ function badgeEstatus(est) {
       });
 
       const resumenTabla = Object.values(resumenMap).map(x => {
-        const inc = [];
+        const inc = new Array();
         if (x.retardos) inc.push(`${x.retardos} Retardo(s)`);
         if (x.salidasAnt) inc.push(`${x.salidasAnt} Salida Ant.`);
         if (x.salidasNoAut) inc.push(`${x.salidasNoAut} Salida No Aut.`);
@@ -774,7 +774,7 @@ function badgeEstatus(est) {
 
       const porFecha = {};
       [...datos].reverse().forEach(r => {
-        if (!porFecha[r.fecha]) porFecha[r.fecha] = { Entrada: [], Salida: [] };
+        if (!porFecha[r.fecha]) porFecha[r.fecha] = { Entrada: new Array(), Salida: new Array() };
         if (r.tipo === "ENTRADA") {
           const teTxt = r.minsExtra > 0 ? ` | +${formatearMinutos(r.minsExtra)} TE` : "";
           const debeTxt = r.minsAdeudo > 0 ? ` | Debe: ${formatearMinutos(r.minsAdeudo)}` : "";
@@ -795,7 +795,7 @@ function badgeEstatus(est) {
 
       return { fechaGeneracion: new Date().toLocaleString("es-MX"), resumenPorEmpleado: resumenTabla, desglosePorFecha };
     }
-          async function abrirAdmin() {
+    async function abrirAdmin() {
       const pin = prompt("Ingresa el PIN de Administrador:");
       if (pin === PIN_ADMIN_PRINCIPAL) rolAdminActual = "PRINCIPAL";
       else if (pin === PIN_ADMIN_REPORTES) rolAdminActual = "REPORTES";
