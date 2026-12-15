@@ -39,9 +39,11 @@
     .btn-flip { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 10px; width: 100%; }
     .btn-wa { background: #25d366; color: #052e16; width: 100%; margin-bottom: 10px; }
     .btn-del { background: #475569; width: 100%; }
-    .btn-mini-del { background: #991b1b; color: #fecaca; border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; margin-left: auto; }
-    .item { display: flex; align-items: center; gap: 12px; background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; }
-    .item img { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; background: #334155; flex-shrink: 0; }
+    .btn-mini-del { background: #991b1b; color: #fecaca; border: none; padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+    .btn-mini-acum-si { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .btn-mini-acum-no { background: #334155; color: #94a3b8; border: 1px solid #475569; padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .item { display: flex; align-items: center; gap: 10px; background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .item img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: #334155; flex-shrink: 0; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; margin-right: 4px; margin-top: 3px; }
     .b-in { background: #14532d; color: #86efac; }
     .b-out { background: #7f1d1d; color: #fca5a5; }
@@ -65,9 +67,9 @@
     .seleccionado-box { background: #052e16; border: 1.5px solid #22c55e; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 700; color: #86efac; font-size: 0.92rem; }
     .sec-admin { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #334155; }
     .rol-tag { display: inline-block; background: #1e3a8a; color: #93c5fd; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; }
-    table.rep-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 6px; }
-    table.rep-tbl th, table.rep-tbl td { border: 1px solid #334155; padding: 7px 8px; text-align: left; }
-    table.rep-tbl th { background: #0f172a; color: #38bdf8; }
+    table.rep-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-bottom: 6px; }
+    table.rep-tbl th, table.rep-tbl td { border: 1px solid #334155; padding: 6px 7px; text-align: left; }
+    table.rep-tbl th { background: #0f172a; color: #38bdf8; line-height: 1.25; }
 
     @media (orientation: landscape) and (min-width: 680px) {
       body { max-width: 1100px; margin: 0 auto; padding: 12px 18px; }
@@ -149,7 +151,8 @@
         <button type="button" class="btn-admin" onclick="cerrarAdmin()">Cerrar X</button>
       </div>
       <div id="etiquetaRolAdmin" class="rol-tag"></div>
-      <div id="bloqueAdminPrincipal">
+
+      <div id="bloqueSoloAdmin1">
         <div class="sec-admin">
           <h4 style="margin:0 0 8px; color:#38bdf8;">+ Dar de alta empleado (Cámara Trasera)</h4>
           <div class="cam-box" style="max-width:260px; margin-bottom:8px;">
@@ -160,6 +163,10 @@
           <select id="adminHorario">
             <option value="CEDIS">Cedis (08:30-18:30 | Guardia Mar y 1/16)</option>
             <option value="PRODUCCION">Producción (08:30-18:30 | TE abierto <8:30 y >18:30)</option>
+          </select>
+          <select id="adminAcumula">
+            <option value="SI">⏱️ Acumula tiempo por retraso o permisos: SÍ</option>
+            <option value="NO">⏱️ Acumula tiempo por retraso o permisos: NO (Exento)</option>
           </select>
           <button type="button" id="btnGuardarEmp" class="btn btn-add" onclick="agregarEmpleadoAdmin()">📸 Escanear Rostro y Guardar Empleado</button>
           <button type="button" class="btn btn-sec" onclick="exportarPlantillaEmpleados()">📤 Exportar Plantilla para GitHub (empleados.json)</button>
@@ -173,17 +180,20 @@
           <button type="button" class="btn btn-flip" onclick="document.getElementById('inputRestaurar').click()">📂 Restaurar Respaldo Completo (.enc)</button>
           <input type="file" id="inputRestaurar" accept=".enc,.txt,.json" style="display:none;" onchange="restaurarRespaldoTotal(event)">
         </div>
-      </div>
 
-      <div class="sec-admin">
-        <h4 style="margin:0 0 6px; color:#38bdf8;">🗓️ Cierres Mensuales Automáticos (Fin de mes 23:00 hrs)</h4>
-        <div id="infoCortesMensuales" style="font-size:0.83rem; color:#cbd5e1;"></div>
+        <div class="sec-admin">
+          <h4 style="margin:0 0 6px; color:#38bdf8;">🗓️ Cierres Mensuales Automáticos (Fin de mes 23:00 hrs)</h4>
+          <div id="infoCortesMensuales" style="font-size:0.83rem; color:#cbd5e1;"></div>
+        </div>
       </div>
 
       <button type="button" class="btn btn-wa" onclick="exportarWhatsApp()">📥 Descargar y Enviar Reporte Completo (.enc)</button>
-      <button type="button" id="btnBorrarHistorial" class="btn btn-del" onclick="borrarTodo()">Borrar historial de asistencias</button>
-      <h4 style="margin:16px 0 8px;">Historial visual en tablet (<span id="totalReg">0</span>)</h4>
-      <div id="listaAdmin"></div>
+
+      <div id="bloqueHistorialAdmin1">
+        <button type="button" id="btnBorrarHistorial" class="btn btn-del" onclick="borrarTodo()">Borrar historial de asistencias</button>
+        <h4 style="margin:16px 0 8px;">Historial visual en tablet (<span id="totalReg">0</span>)</h4>
+        <div id="listaAdmin"></div>
+      </div>
     </div>
   </div>
   <script>
@@ -563,7 +573,13 @@
       return esPerfilProduccion(cod) ? "Producción" : "Cedis";
     }
 
-    function calcularReglas(ahora, tipo, perfilCodigo) {
+    function empAcumulaTiempo(emp) {
+      return !emp || emp.acumulaTiempo !== false;
+    }
+
+    function calcularReglas(ahora, tipo, empObj) {
+      const perfilCodigo = empObj.horario;
+      const acumula = empAcumulaTiempo(empObj);
       const mins = ahora.getHours() * 60 + ahora.getMinutes();
       const entradaBase = 8 * 60 + 30, toleranciaMax = 8 * 60 + 45, retardoMax = 9 * 60;
       const salidaBase = 18 * 60 + 30, topeGuardia = 21 * 60;
@@ -581,10 +597,10 @@
           estatus = "TOLERANCIA";
         } else if (mins <= retardoMax) {
           estatus = "RETARDO";
-          minsAdeudo = mins - toleranciaMax;
+          minsAdeudo = acumula ? (mins - toleranciaMax) : 0;
         } else {
           estatus = "FUERA DE HORARIO (09:01+)";
-          minsAdeudo = mins - toleranciaMax;
+          minsAdeudo = acumula ? (mins - toleranciaMax) : 0;
           requiereSup = true;
           motivoSup = "ENTRADA_TARDE";
         }
@@ -592,7 +608,7 @@
         const esDiaGuardia = ahora.getDay() === 2 || esDiaQuincenaHabil(ahora);
         if (mins < salidaBase) {
           estatus = "SALIDA ANTICIPADA (<18:30)";
-          minsAdeudo = salidaBase - mins;
+          minsAdeudo = acumula ? (salidaBase - mins) : 0;
           if (esCedis && esDiaGuardia) guardia = "NO";
           requiereSup = true;
           motivoSup = "SALIDA_ANTICIPADA";
@@ -657,7 +673,7 @@
         const coincidido = huellaPrevia ? buscarMejorCoincidencia(huellaPrevia) : null;
         const empTarget = coincidido || empleadoActivo;
         const fotoActual = tomarFoto(video);
-        const evalReg = calcularReglas(ahora, tipo, empTarget.horario);
+        const evalReg = calcularReglas(ahora, tipo, empTarget);
         abrirModalSalidaAnticipada(empTarget, tipo, ahora, fotoActual, evalReg, !coincidido);
         return;
       }
@@ -695,7 +711,7 @@
       cargarPerfiles();
 
       const fotoActual = tomarFoto(video);
-      const evalReg = calcularReglas(ahora, tipo, empleadoReconocido.horario);
+      const evalReg = calcularReglas(ahora, tipo, empleadoReconocido);
 
       if (evalReg.requiereSup) {
         if (evalReg.motivoSup === "SALIDA_ANTICIPADA") {
@@ -717,7 +733,8 @@
       }
 
       if (evalReg.estatus === "RETARDO") {
-        mostrarAlertaVisual("ambar", "<strong>⚠️ RETARDO REGISTRADO (08:46 - 09:00)</strong><br>Empleado: " + empleadoReconocido.nombre + " — Acumulado hoy: +" + formatearMinutos(evalReg.minsAdeudo));
+        const extraMsg = evalReg.minsAdeudo > 0 ? " — Acumulado hoy: +" + formatearMinutos(evalReg.minsAdeudo) : "";
+        mostrarAlertaVisual("ambar", "<strong>⚠️ RETARDO REGISTRADO (08:46 - 09:00)</strong><br>Empleado: " + empleadoReconocido.nombre + extraMsg);
       }
       guardarRegistroFinal(empleadoReconocido, tipo, ahora, fotoActual, evalReg.estatus, "", evalReg.minsExtra, evalReg.minsAdeudo, evalReg.guardia);
     }
@@ -783,9 +800,10 @@
       datos.unshift(registro);
       localStorage.setItem("reg_db", JSON.stringify(datos));
 
-      const totalAcumuladoEmp = datos
+      const acumula = empAcumulaTiempo(emp);
+      const totalAcumuladoEmp = acumula ? datos
         .filter(r => r.nombre === emp.nombre && (r.mesClave || clavePeriodo) === clavePeriodo)
-        .reduce((acc, r) => acc + (r.minsAdeudo || 0), 0);
+        .reduce((acc, r) => acc + (r.minsAdeudo || 0), 0) : 0;
 
       empleadoActivo = null;
       document.getElementById("bannerSeleccion").style.display = "none";
@@ -795,7 +813,7 @@
       let msg = "✅ " + tipo + " registrada: " + emp.nombre + "\nEstado: " + estatus;
       if (motivo) msg += "\nMotivo: " + motivo;
       if (guardia) msg += "\nGuardia: " + guardia;
-      msg += "\n⏱️ Tu tiempo acumulado por retraso o permisos (este mes): " + formatearMinutos(totalAcumuladoEmp);
+      if (acumula) msg += "\n⏱️ Tu tiempo acumulado por retraso o permisos (este mes): " + formatearMinutos(totalAcumuladoEmp);
       alert(msg);
     }
     function generarResumenDeRegistros(listaRegistros, incluirEmpleadosSinMov) {
@@ -806,6 +824,7 @@
         empleados.forEach(e => {
           resumenMap[e.nombre] = {
             empleado: e.nombre, perfil: textoPerfil(e.horario), esCedis: !esPerfilProduccion(e.horario),
+            acumula: empAcumulaTiempo(e),
             adeudoMins: 0, extraMins: 0, hizoGuardia: false, retardos: 0, salidasAnt: 0, salidasNoAut: 0
           };
         });
@@ -815,11 +834,12 @@
         if (!resumenMap[r.nombre]) {
           resumenMap[r.nombre] = {
             empleado: r.nombre, perfil: r.perfilHorario || "Cedis", esCedis: !(r.perfilHorario || "").includes("Producción"),
+            acumula: true,
             adeudoMins: 0, extraMins: 0, hizoGuardia: false, retardos: 0, salidasAnt: 0, salidasNoAut: 0
           };
         }
         const item = resumenMap[r.nombre];
-        item.adeudoMins += (r.minsAdeudo || 0);
+        if (item.acumula) item.adeudoMins += (r.minsAdeudo || 0);
         item.extraMins += (r.minsExtra || 0);
         if (r.guardia === "SÍ") item.hizoGuardia = true;
         if ((r.estatus || "").includes("RETARDO")) item.retardos++;
@@ -827,7 +847,10 @@
         if ((r.estatus || "").includes("NO AUTORIZADA")) item.salidasNoAut++;
       });
 
-      const listaOrdenada = Object.values(resumenMap).sort((a, b) => b.adeudoMins - a.adeudoMins);
+      const listaOrdenada = Object.values(resumenMap).sort((a, b) => {
+        if (a.acumula !== b.acumula) return a.acumula ? -1 : 1;
+        return b.adeudoMins - a.adeudoMins;
+      });
 
       return listaOrdenada.map(x => {
         const inc = new Array();
@@ -837,7 +860,8 @@
         return {
           empleado: x.empleado,
           perfil: x.perfil,
-          tiempoAcumuladoRetrasoOPermisos: formatearMinutos(x.adeudoMins),
+          acumulaTiempo: x.acumula ? "SÍ" : "NO",
+          tiempoAcumuladoRetrasoOPermisos: x.acumula ? formatearMinutos(x.adeudoMins) : "No aplica",
           guardia: x.esCedis ? (x.hizoGuardia ? "SÍ" : "NO") : "—",
           tiempoExtraAFavor: !x.esCedis ? (x.extraMins > 0 ? formatearMinutos(x.extraMins) + " TE" : "0 min") : "—",
           incidencias: inc.length ? inc.join(", ") : "Ninguna"
@@ -887,10 +911,11 @@
 
       const resumenMes = generarResumenDeRegistros(datosMesActual, true);
       document.getElementById("tablaResumenPrincipal").innerHTML = resumenMes.length ?
-        '<table class="rep-tbl"><thead><tr><th>#</th><th>Empleado</th><th>Perfil</th><th>Tiempo acumulado por retraso o permisos</th><th>Guardia</th><th>Incidencias</th></tr></thead><tbody>' +
-        resumenMes.map((r, i) =>
-          '<tr><td>' + (i + 1) + '</td><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td><b style="color:#fca5a5;">' + r.tiempoAcumuladoRetrasoOPermisos + '</b></td><td><b>' + r.guardia + '</b></td><td>' + r.incidencias + '</td></tr>'
-        ).join("") +
+        '<table class="rep-tbl"><thead><tr><th>#</th><th>Empleado</th><th>Perfil</th><th>Tiempo acumulado<br><span style="font-size:0.68rem; font-weight:400; color:#94a3b8;">(retraso / permisos)</span></th><th>Guardia</th><th>Incidencias</th></tr></thead><tbody>' +
+        resumenMes.map((r, i) => {
+          const colorAcum = r.acumulaTiempo === "SÍ" ? "#fca5a5" : "#94a3b8";
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + r.empleado + '</b></td><td>' + r.perfil + '</td><td><b style="color:' + colorAcum + ';">' + r.tiempoAcumuladoRetrasoOPermisos + '</b></td><td><b>' + r.guardia + '</b></td><td>' + r.incidencias + '</td></tr>';
+        }).join("") +
         '</tbody></table>' : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados activos.</p>";
 
       if (!datos.length) {
@@ -952,25 +977,41 @@
       else { if (pin !== null) alert("PIN incorrecto (El Supervisor no tiene acceso al Panel Admin)."); return; }
 
       const esPrincipal = rolAdminActual === "PRINCIPAL";
-      document.getElementById("etiquetaRolAdmin").textContent = esPrincipal ? "🔑 Sesión: Admin Principal (Control Total)" : "📤 Sesión: Admin Reportes (Solo Descarga y Consulta)";
-      document.getElementById("bloqueAdminPrincipal").style.display = esPrincipal ? "block" : "none";
-      document.getElementById("btnBorrarHistorial").style.display = esPrincipal ? "block" : "none";
-      renderizarAdmin();
+      document.getElementById("etiquetaRolAdmin").textContent = esPrincipal ? "🔑 Sesión: Admin Principal (Control Total)" : "📤 Sesión: Admin 2 (Solo Descarga de Reporte)";
+      document.getElementById("bloqueSoloAdmin1").style.display = esPrincipal ? "block" : "none";
+      document.getElementById("bloqueHistorialAdmin1").style.display = esPrincipal ? "block" : "none";
+
+      if (esPrincipal) renderizarAdmin();
       document.getElementById("modalAdmin").classList.add("open");
 
       if (esPrincipal) await encenderCamara("environment", videoAdmin);
     }
 
+    function alternarAcumulaEmpleado(idx) {
+      if (rolAdminActual !== "PRINCIPAL") return;
+      const empleados = obtenerLista("empleados_db");
+      if (!empleados[idx]) return;
+      empleados[idx].acumulaTiempo = !empAcumulaTiempo(empleados[idx]);
+      localStorage.setItem("empleados_db", JSON.stringify(empleados));
+      renderizar();
+      renderizarAdmin();
+    }
+
     function renderizarAdmin() {
-      if (rolAdminActual === "PRINCIPAL") {
-        const empleados = obtenerLista("empleados_db");
-        document.getElementById("totalEmp").textContent = empleados.length;
-        document.getElementById("listaEmpleadosAdmin").innerHTML = empleados.length ? empleados.map((e, i) =>
-          '<div class="item" style="padding:8px;"><img src="' + (e.fotoBase || '') + '" style="width:42px; height:42px;">' +
-          '<div style="font-size:0.85rem;"><strong>' + e.nombre + '</strong><br><span style="color:#38bdf8; font-size:0.76rem;">' + textoPerfil(e.horario) + '</span></div>' +
-          '<button type="button" class="btn-mini-del" onclick="eliminarEmpleado(' + i + ')">Eliminar</button></div>'
-        ).join("") : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados dados de alta.</p>";
-      }
+      if (rolAdminActual !== "PRINCIPAL") return;
+
+      const empleados = obtenerLista("empleados_db");
+      document.getElementById("totalEmp").textContent = empleados.length;
+      document.getElementById("listaEmpleadosAdmin").innerHTML = empleados.length ? empleados.map((e, i) => {
+        const acumSi = empAcumulaTiempo(e);
+        const btnAcum = acumSi
+          ? '<button type="button" class="btn-mini-acum-si" onclick="alternarAcumulaEmpleado(' + i + ')">⏱️ Acumula: SÍ</button>'
+          : '<button type="button" class="btn-mini-acum-no" onclick="alternarAcumulaEmpleado(' + i + ')">⏱️ Acumula: NO</button>';
+        return '<div class="item" style="padding:8px;"><img src="' + (e.fotoBase || '') + '" style="width:42px; height:42px;">' +
+          '<div style="font-size:0.85rem; flex:1;"><strong>' + e.nombre + '</strong><br><span style="color:#38bdf8; font-size:0.76rem;">' + textoPerfil(e.horario) + '</span></div>' +
+          '<div style="display:flex; gap:6px; align-items:center;">' + btnAcum +
+          '<button type="button" class="btn-mini-del" onclick="eliminarEmpleado(' + i + ')">Eliminar</button></div></div>';
+      }).join("") : "<p style='color:#94a3b8; font-size:0.85rem;'>Sin empleados dados de alta.</p>";
 
       const cortes = obtenerLista("cortes_mensuales_db");
       document.getElementById("infoCortesMensuales").innerHTML = cortes.length ?
@@ -996,6 +1037,7 @@
       if (rolAdminActual !== "PRINCIPAL" || ocupadoIA) return;
       const nombre = document.getElementById("adminNombre").value.trim();
       const horario = document.getElementById("adminHorario").value;
+      const acumulaTiempo = document.getElementById("adminAcumula").value === "SI";
       if (!nombre) return alert("Escribe el nombre del empleado.");
 
       ocupadoIA = true;
@@ -1016,7 +1058,7 @@
       }
 
       const empleados = obtenerLista("empleados_db");
-      empleados.push({ id: Date.now(), nombre, horario, fotoBase: tomarFoto(videoAdmin), descriptor });
+      empleados.push({ id: Date.now(), nombre, horario, acumulaTiempo, fotoBase: tomarFoto(videoAdmin), descriptor });
       localStorage.setItem("empleados_db", JSON.stringify(empleados));
       document.getElementById("adminNombre").value = "";
       cargarPerfiles();
@@ -1054,6 +1096,7 @@
     }
 
     async function exportarPlantillaEmpleados() {
+      if (rolAdminActual !== "PRINCIPAL") return;
       const empleados = obtenerLista("empleados_db");
       if (!empleados.length) return alert("No hay empleados dados de alta para exportar.");
       const paq = await cifrarObjeto(empleados);
@@ -1062,6 +1105,7 @@
     }
 
     async function descargarRespaldoTotal() {
+      if (rolAdminActual !== "PRINCIPAL") return;
       const respaldo = {
         fechaRespaldo: new Date().toLocaleString("es-MX"),
         empleados_db: obtenerLista("empleados_db"),
@@ -1076,6 +1120,7 @@
     }
 
     async function restaurarRespaldoTotal(evento) {
+      if (rolAdminActual !== "PRINCIPAL") return;
       const archivo = evento.target.files[0];
       if (!archivo) return;
       try {
