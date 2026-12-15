@@ -7,7 +7,9 @@
   <script defer src="./face-api.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background-color: #0f172a; color: #f8fafc; padding: 16px; min-height: 100vh; transition: background 0.5s ease; }
+    body { margin: 0; background-color: #0f172a; color: #f8fafc; padding: 16px; min-height: 100vh; transition: background 0.5s ease, box-shadow 0.25s ease; }
+    body.destello-ok { box-shadow: inset 0 0 38px rgba(34, 197, 94, 0.55); }
+    body.destello-err { box-shadow: inset 0 0 38px rgba(239, 68, 68, 0.55); }
     body.tema-navidad {
       background-color: #0b192c;
       background-image:
@@ -25,7 +27,12 @@
     h1 { font-size: 1.25rem; margin: 0; display: flex; align-items: center; gap: 8px; }
     .btn-admin { background: #334155; color: #fff; border: 1px solid #475569; padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 0.92rem; cursor: pointer; }
     .card { background: rgba(30, 41, 59, 0.94); border: 1px solid rgba(148, 163, 184, 0.15); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
-    .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; border: 2px solid #334155; }
+    .cam-box { position: relative; width: 100%; max-width: 420px; margin: 0 auto 14px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/3; border: 2px solid #334155; transition: border-color 0.2s, box-shadow 0.2s; }
+    .cam-box.cam-ok { border-color: #22c55e; box-shadow: 0 0 22px rgba(34, 197, 94, 0.85); }
+    .cam-box.cam-err { border-color: #ef4444; box-shadow: 0 0 22px rgba(239, 68, 68, 0.85); }
+    .guia-rostro { position: absolute; inset: 14% 24%; border: 2px dashed rgba(56, 189, 248, 0.55); border-radius: 50%; pointer-events: none; transition: border-color 0.2s; }
+    .cam-box.cam-ok .guia-rostro { border-color: #22c55e; border-style: solid; }
+    .cam-box.cam-err .guia-rostro { border-color: #ef4444; border-style: solid; }
     video { width: 100%; height: 100%; object-fit: cover; display: block; }
     video.espejo { transform: scaleX(-1); }
     input, select { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; margin-bottom: 10px; }
@@ -42,7 +49,7 @@
     .btn-mini-del { background: #991b1b; color: #fecaca; border: none; padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
     .btn-mini-acum-si { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
     .btn-mini-acum-no { background: #334155; color: #94a3b8; border: 1px solid #475569; padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
-    .item { display: flex; align-items: center; gap: 10px; background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .item { display: flex; align-items: center; gap: 10px; background: #0f172a; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; flex-wrap: wrap; }
     .item img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: #334155; flex-shrink: 0; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; margin-right: 4px; margin-top: 3px; }
     .b-in { background: #14532d; color: #86efac; }
@@ -58,12 +65,11 @@
     .modal.open { display: block; }
     .modal-content { background: #1e293b; max-width: 600px; margin: 16px auto; border-radius: 16px; padding: 18px; border: 1px solid #334155; }
     #estadoCam { color: #fbbf24; font-size: 0.9rem; text-align: center; margin-bottom: 8px; font-weight: 600; }
-    .perfiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .perfil-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; transition: 0.2s; }
+    .perfiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .perfil-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer; transition: 0.2s; }
     .perfil-card.activo { border-color: #22c55e; background: #14532d; transform: scale(1.03); }
-    .perfil-card img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; background: #334155; }
     .perfil-nom { font-weight: 700; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .perfil-hor { font-size: 0.72rem; color: #38bdf8; margin-top: 2px; font-weight: 600; }
+    .perfil-hor { font-size: 0.72rem; color: #38bdf8; margin-top: 3px; font-weight: 600; }
     .seleccionado-box { background: #052e16; border: 1.5px solid #22c55e; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center; font-weight: 700; color: #86efac; font-size: 0.92rem; }
     .sec-admin { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #334155; }
     .rol-tag { display: inline-block; background: #1e3a8a; color: #93c5fd; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; }
@@ -89,22 +95,20 @@
       <h1 id="tituloApp">Control de Asistencia</h1>
       <div id="reloj" style="color:#cbd5e1; font-size:0.9rem; margin-top:2px;"></div>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button type="button" id="btnMusicaNav" class="btn-admin" style="display:none;" onclick="alternarMusicaNavidad()">🎄🔊</button>
-      <button type="button" class="btn-admin" onclick="abrirAdmin()">Admin</button>
-    </div>
+    <button type="button" class="btn-admin" onclick="abrirAdmin()">Admin</button>
   </div>
 
   <div class="card" id="cardPrincipal">
     <div id="estadoCam">Iniciando cámara y motor facial...</div>
-    <div class="cam-box">
+    <div class="cam-box" id="camBoxPrincipal">
       <video id="video" class="espejo" autoplay playsinline muted></video>
+      <div class="guia-rostro"></div>
     </div>
     <canvas id="canvas" style="display:none;"></canvas>
     <div id="alertaVisual" class="alerta-box"></div>
     <div id="zonaPerfiles">
       <div id="bannerSeleccion" class="seleccionado-box" style="display:none;"></div>
-      <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:8px;">Mira a la cámara y presiona ENTRADA o SALIDA (reconocimiento automático):</div>
+      <div style="font-size:0.84rem; color:#94a3b8; margin-bottom:8px;">Centra tu rostro en el óvalo y presiona ENTRADA o SALIDA:</div>
       <div id="gridPerfiles" class="perfiles-grid"></div>
     </div>
     <div class="row-btns">
@@ -214,6 +218,24 @@
     let modoCamaraActual = "user";
     let ocupadoIA = false;
 
+    function destellarPantalla(tipo) {
+      const box = document.getElementById("camBoxPrincipal");
+      document.body.classList.remove("destello-ok", "destello-err");
+      if (box) box.classList.remove("cam-ok", "cam-err");
+
+      if (tipo === "ok") {
+        document.body.classList.add("destello-ok");
+        if (box) box.classList.add("cam-ok");
+      } else {
+        document.body.classList.add("destello-err");
+        if (box) box.classList.add("cam-err");
+      }
+      setTimeout(() => {
+        document.body.classList.remove("destello-ok", "destello-err");
+        if (box) box.classList.remove("cam-ok", "cam-err");
+      }, 950);
+    }
+
     function obtenerLista(clave) {
       try {
         const val = JSON.parse(localStorage.getItem(clave));
@@ -292,7 +314,6 @@
       if (mes === 11) {
         document.body.classList.add("tema-navidad");
         titulo.innerHTML = "🎄 Control de Asistencia ❄️";
-        document.getElementById("btnMusicaNav").style.display = "inline-block";
       } else if (mes === 8) {
         document.body.classList.add("tema-patrio");
         titulo.innerHTML = "🇲🇽 Control de Asistencia";
@@ -374,72 +395,8 @@
         estado.style.color = "#fbbf24";
       }
     }
-    let ctxFondo = null;
-    let timerMusicaFondo = null;
-    let indiceNotaNav = 0;
-    let musicaSilenciada = false;
-
-    const MELODIA_NAVIDAD = new Array(
-      { f: 659.25, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 550 },
-      { f: 659.25, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 550 },
-      { f: 659.25, d: 280 }, { f: 783.99, d: 280 }, { f: 523.25, d: 350 }, { f: 587.33, d: 220 }, { f: 659.25, d: 750 },
-      { f: 698.46, d: 280 }, { f: 698.46, d: 280 }, { f: 698.46, d: 350 }, { f: 698.46, d: 220 },
-      { f: 698.46, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 280 }, { f: 659.25, d: 280 },
-      { f: 659.25, d: 280 }, { f: 587.33, d: 280 }, { f: 587.33, d: 280 }, { f: 659.25, d: 280 }, { f: 587.33, d: 500 }, { f: 783.99, d: 650 }
-    );
-
-    function tocarSiguienteNotaNavidad() {
-      if (new Date().getMonth() !== 11 || document.hidden || musicaSilenciada) {
-        detenerMusicaFondo();
-        return;
-      }
-      try {
-        if (!ctxFondo) ctxFondo = new (window.AudioContext || window.webkitAudioContext)();
-        if (ctxFondo.state === "suspended") ctxFondo.resume();
-
-        const nota = MELODIA_NAVIDAD[indiceNotaNav];
-        const osc = ctxFondo.createOscillator();
-        const gain = ctxFondo.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(nota.f, ctxFondo.currentTime);
-        gain.gain.setValueAtTime(0.05, ctxFondo.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctxFondo.currentTime + (nota.d / 1000));
-        osc.connect(gain);
-        gain.connect(ctxFondo.destination);
-        osc.start();
-        osc.stop(ctxFondo.currentTime + (nota.d / 1000));
-
-        indiceNotaNav = (indiceNotaNav + 1) % MELODIA_NAVIDAD.length;
-        timerMusicaFondo = setTimeout(tocarSiguienteNotaNavidad, nota.d + 90);
-      } catch (e) {}
-    }
-
-    function iniciarMusicaFondo() {
-      if (new Date().getMonth() !== 11 || document.hidden || musicaSilenciada || timerMusicaFondo) return;
-      tocarSiguienteNotaNavidad();
-    }
-
-    function detenerMusicaFondo() {
-      if (timerMusicaFondo) {
-        clearTimeout(timerMusicaFondo);
-        timerMusicaFondo = null;
-      }
-    }
-
-    function alternarMusicaNavidad() {
-      musicaSilenciada = !musicaSilenciada;
-      document.getElementById("btnMusicaNav").textContent = musicaSilenciada ? "🎄🔇" : "🎄🔊";
-      if (musicaSilenciada) detenerMusicaFondo();
-      else iniciarMusicaFondo();
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) detenerMusicaFondo();
-      else iniciarMusicaFondo();
-    });
-    document.addEventListener("pointerdown", () => { iniciarMusicaFondo(); }, { once: true });
-
     function sonar(tipoSonido) {
+      destellarPantalla(tipoSonido === "exito" ? "ok" : "err");
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const ahora = ctx.currentTime;
@@ -640,7 +597,6 @@
       }
       grid.innerHTML = empleados.map((emp, idx) =>
         '<div class="perfil-card ' + (empleadoActivo && empleadoActivo.id === emp.id ? 'activo' : '') + '" onclick="seleccionarEmpleado(' + idx + ')">' +
-          '<img src="' + (emp.fotoBase || '') + '" alt="Perfil">' +
           '<div class="perfil-nom">' + emp.nombre + '</div>' +
           '<div class="perfil-hor">' + textoPerfil(emp.horario) + '</div>' +
         '</div>'
@@ -682,7 +638,7 @@
       const btnIn = document.getElementById("btnIn"), btnOut = document.getElementById("btnOut");
       btnIn.disabled = true; btnOut.disabled = true;
       const estado = document.getElementById("estadoCam");
-      estado.textContent = "🔍 Escaneando rostro...";
+      estado.textContent = "🔍 Enfocando y escaneando rostro...";
       estado.style.color = "#38bdf8";
 
       const huellaActual = await obtenerHuellaFacial(video);
@@ -693,7 +649,7 @@
 
       if (!huellaActual) {
         sonar("error");
-        mostrarAlertaVisual("roja", "<strong>📷 No se detecta ningún rostro</strong><br>Coloca tu cara centrada frente a la cámara (o toca el perfil si vas a reportar Salida no autorizada).");
+        mostrarAlertaVisual("roja", "<strong>📷 No se detecta ningún rostro</strong><br>Centra tu rostro dentro del óvalo de la cámara e intenta de nuevo.");
         return;
       }
 
@@ -927,7 +883,7 @@
         const bMot = r.motivo ? '<span class="badge b-ret">' + r.motivo + '</span>' : '';
         const bGua = r.guardia ? '<span class="badge b-te">Guardia: ' + r.guardia + '</span>' : '';
         const bDeb = r.minsAdeudo > 0 ? '<span class="badge b-falta">+' + formatearMinutos(r.minsAdeudo) + ' acum.</span>' : '';
-        return '<div class="item"><img src="' + (r.foto || '') + '" alt="Foto"><div>' +
+        return '<div class="item"><div style="width:100%;">' +
           '<div style="font-weight:700;">' + r.nombre + ' <span style="font-weight:400; color:#38bdf8; font-size:0.82rem;">(' + (r.perfilHorario || '') + ')</span></div>' +
           '<div style="font-size:0.83rem; color:#94a3b8;">' + r.fecha + ' - ' + r.hora + '</div>' +
           '<div>' + bTipo + badgeEstatus(r.estatus) + bMot + bGua + bDeb + '</div></div></div>';
